@@ -290,14 +290,16 @@ curl --request DELETE 'http://localhost/asta-engineering/public/api/admin/sites/
 The local `.env` has `APP_DEBUG=true`, so OTP-send responses include
 `data.debug_otp`. In production, set `APP_DEBUG=false`; the OTP is then available
 only through the configured mail provider. OTPs expire after 10 minutes, allow a
-maximum of five failed attempts, and can be resent after 60 seconds.
+maximum of five failed attempts, and may be resent immediately. Only the newest
+unverified OTP remains valid. A verified password-reset token remains valid for
+15 minutes.
 
 ## Transactional emails
 
 Emails are triggered after successful admin signup, password login, password
 reset, email-OTP login, customer creation, and site creation. Customer passwords
-use the part of the email before `@` followed by `@123`; for example,
-`darshank@gmail.com` receives `darshank@123`. Only the hashed password is stored.
+use the company name without spaces or symbols, lowercase, followed by `@123`.
+Only the hashed password is stored.
 
 The local project currently uses `MAIL_MAILER=log`, so messages are written to
 `storage/logs/laravel.log`. Configure the `MAIL_*` values in `.env` with an SMTP
@@ -700,8 +702,7 @@ curl --request POST 'http://localhost/asta-engineering/public/api/auth/login' \
 ```
 
 The login response includes the detected role in both `data.role` and
-`data.user.role`. The complete user record is returned in `data.user`;
-`data.account` remains as a backward-compatible alias.
+`data.user.role`. The complete user record is returned in `data.user`.
 
 ## 49A. Get logged-in user and detected role
 

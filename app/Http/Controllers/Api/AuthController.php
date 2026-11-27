@@ -39,11 +39,7 @@ class AuthController extends Controller
             "Hello {$user->name},\n\nYour admin account has been created successfully. Welcome to ASTA Engineering.",
         ));
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Admin account created successfully.',
-            'data' => ['admin' => $user, 'role' => 'admin', 'token' => $token, 'token_type' => 'Bearer'],
-        ], 201);
+        return $this->authenticationResponse($user, $token, 'Admin account created successfully.', 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -69,16 +65,7 @@ class AuthController extends Controller
             "Hello {$user->name},\n\nYou have successfully logged in to your ASTA Engineering admin account.",
         ));
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Login successful.',
-            'data' => [
-                'admin' => $user,
-                'role' => 'admin',
-                'token' => $this->createApiToken($user),
-                'token_type' => 'Bearer',
-            ],
-        ]);
+        return $this->authenticationResponse($user, $this->createApiToken($user), 'Login successful.');
     }
 
     public function logout(Request $request): JsonResponse
@@ -130,6 +117,7 @@ class AuthController extends Controller
         $otp->update([
             'verified_at' => now(),
             'verification_token_hash' => hash('sha256', $plainResetToken),
+            'expires_at' => now()->addMinutes(15),
         ]);
 
         return response()->json([
@@ -141,6 +129,7 @@ class AuthController extends Controller
 
     public function resetPassword(Request $request): JsonResponse
     {
+        $request->merge(['reset_token' => trim((string) $request->input('reset_token'))]);
         $validated = $request->validate([
             'email' => ['required', 'email:rfc'],
             'reset_token' => ['required', 'string', 'size:64'],
@@ -152,8 +141,8 @@ class AuthController extends Controller
             ->where('purpose', 'password_reset')
             ->where('verification_token_hash', hash('sha256', $validated['reset_token']))
             ->whereNotNull('verified_at')
+            ->where('verified_at', '>=', now()->subMinutes(15))
             ->whereNull('consumed_at')
-            ->where('expires_at', '>', now())
             ->latest('id')
             ->first();
 
@@ -163,7 +152,10 @@ class AuthController extends Controller
 
         $user = User::where('email', $email)->firstOrFail();
         $user->update(['password' => $validated['password']]);
-        $otp->update(['consumed_at' => now()]);
+        OneTimePassword::where('email', $email)
+            ->where('purpose', 'password_reset')
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => now()]);
         $user->apiTokens()->delete();
 
         Mail::to($user->email)->send(new ActionMail(
@@ -213,16 +205,7 @@ class AuthController extends Controller
             "Hello {$user->name},\n\nYou have successfully logged in using email verification.",
         ));
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Email verified. Login successful.',
-            'data' => [
-                'admin' => $user,
-                'role' => 'admin',
-                'token' => $token,
-                'token_type' => 'Bearer',
-            ],
-        ]);
+        return $this->authenticationResponse($user, $token, 'Email verified. Login successful.');
     }
 
     private function validatedEmail(Request $request): string
@@ -234,17 +217,9 @@ class AuthController extends Controller
 
     private function sendOtp(string $email, string $purpose, string $subject): JsonResponse
     {
-        $recent = OneTimePassword::where('email', $email)
-            ->where('purpose', $purpose)
-            ->where('created_at', '>', now()->subSeconds(60))
-            ->exists();
-
-        if ($recent) {
-            return response()->json(['success' => false, 'message' => 'Please wait 60 seconds before requesting another OTP.'], 429);
-        }
-
         OneTimePassword::where('email', $email)
             ->where('purpose', $purpose)
+            ->whereNull('verified_at')
             ->whereNull('consumed_at')
             ->update(['consumed_at' => now()]);
 
@@ -261,7 +236,7 @@ class AuthController extends Controller
             "Your ASTA Engineering verification code is {$code}.\n\nThis code expires in 10 minutes.",
         ));
 
-        $data = ['expires_in_seconds' => 600, 'resend_after_seconds' => 60];
+        $data = ['expires_in_seconds' => 600, 'resend_after_seconds' => 0];
         if (app()->hasDebugModeEnabled()) {
             $data['debug_otp'] = $code;
         }
@@ -306,5 +281,21 @@ class AuthController extends Controller
         ]);
 
         return $plainToken;
+    }
+
+    private function authenticationResponse(User $user, string $token, string $message, int $status = 200): JsonResponse
+    {
+        $user->setAttribute('role', 'admin');
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'data' => [
+                'user' => $user,
+                'role' => 'admin',
+                'token' => $token,
+                'token_type' => 'Bearer',
+            ],
+        ], $status);
     }
 }

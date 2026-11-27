@@ -48,7 +48,13 @@ class AdminApiTest extends TestCase
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
             'terms_accepted' => true,
-        ])->assertCreated()->assertJsonPath('success', true);
+        ])->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.user.email', 'admin@example.com')
+            ->assertJsonPath('data.user.role', 'admin')
+            ->assertJsonPath('data.role', 'admin')
+            ->assertJsonPath('data.token_type', 'Bearer')
+            ->assertJsonMissingPath('data.admin');
 
         $token = $signup->json('data.token');
         $headers = ['Authorization' => 'Bearer '.$token];
@@ -119,7 +125,11 @@ class AdminApiTest extends TestCase
         $this->postJson('/api/admin/auth/login', [
             'login' => '+919876543210',
             'password' => 'Password123',
-        ])->assertOk()->assertJsonPath('success', true);
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.user.email', 'admin@example.com')
+            ->assertJsonPath('data.user.role', 'admin')
+            ->assertJsonMissingPath('data.admin');
 
         Mail::assertSent(ActionMail::class, function (ActionMail $mail): bool {
             return $mail->hasTo('admin@example.com')
@@ -136,7 +146,10 @@ class AdminApiTest extends TestCase
             'password' => 'OldPassword123',
         ]);
 
-        $this->postJson('/api/admin/auth/forgot-password', ['email' => 'admin@example.com'])->assertOk();
+        $this->postJson('/api/admin/auth/forgot-password', ['email' => 'admin@example.com'])
+            ->assertOk()->assertJsonPath('data.resend_after_seconds', 0);
+        $this->postJson('/api/admin/auth/forgot-password', ['email' => 'admin@example.com'])
+            ->assertOk()->assertJsonPath('data.resend_after_seconds', 0);
         $passwordOtp = OneTimePassword::where('purpose', 'password_reset')->latest('id')->firstOrFail();
         $passwordOtp->update(['code_hash' => Hash::make('1234')]);
 
@@ -145,9 +158,12 @@ class AdminApiTest extends TestCase
             'otp' => '1234',
         ])->assertOk();
 
+        $this->postJson('/api/admin/auth/password/resend-otp', ['email' => 'admin@example.com'])->assertOk();
+        $resetToken = $verify->json('data.reset_token');
+
         $this->postJson('/api/admin/auth/password/reset', [
             'email' => 'admin@example.com',
-            'reset_token' => $verify->json('data.reset_token'),
+            'reset_token' => "  {$resetToken}\r\n",
             'password' => 'NewPassword123',
             'password_confirmation' => 'NewPassword123',
         ])->assertOk();
@@ -163,13 +179,18 @@ class AdminApiTest extends TestCase
         ])->assertOk();
 
         $this->postJson('/api/admin/auth/email-login', ['email' => 'admin@example.com'])->assertOk();
+        $this->postJson('/api/admin/auth/email-login', ['email' => 'admin@example.com'])->assertOk();
         $loginOtp = OneTimePassword::where('purpose', 'email_login')->latest('id')->firstOrFail();
         $loginOtp->update(['code_hash' => Hash::make('5678')]);
 
         $this->postJson('/api/admin/auth/email-login/verify-otp', [
             'email' => 'admin@example.com',
             'otp' => '5678',
-        ])->assertOk()->assertJsonStructure(['data' => ['token', 'admin']]);
+        ])->assertOk()
+            ->assertJsonStructure(['data' => ['token', 'user', 'role', 'token_type']])
+            ->assertJsonPath('data.user.email', 'admin@example.com')
+            ->assertJsonPath('data.user.role', 'admin')
+            ->assertJsonMissingPath('data.admin');
 
         Mail::assertSent(ActionMail::class, function (ActionMail $mail): bool {
             return $mail->hasTo('admin@example.com')

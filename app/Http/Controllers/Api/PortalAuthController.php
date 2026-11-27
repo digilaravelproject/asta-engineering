@@ -51,11 +51,9 @@ class PortalAuthController extends Controller
             'message' => 'Login successful.',
             'data' => [
                 'user' => $account,
-                'account' => $account,
                 'role' => $resolvedRole,
                 'token' => $plainToken,
                 'token_type' => 'Bearer',
-                'expires_in_days' => 30,
             ],
         ]);
     }

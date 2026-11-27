@@ -10,6 +10,10 @@ Import any cURL block directly into Postman. After signup/login, replace
 `PASTE_BEARER_TOKEN_HERE` with `data.token`. Replace numeric IDs with IDs returned
 by the create/list APIs.
 
+Admin signup, password login, shared login, and verified email-OTP login return
+the same keys: `data.user`, `data.role`, `data.token`, and `data.token_type`.
+OTP requests may be repeated immediately; only the newest unverified OTP works.
+
 ## 1. Shared login (Admin / Officer / Customer)
 
 `account_type` accepts `admin`, `officer` (or `inspector`), and `customer`.

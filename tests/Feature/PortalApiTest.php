@@ -38,7 +38,8 @@ class PortalApiTest extends TestCase
         ]);
 
         $adminLogin = $this->postJson('/api/auth/login', ['email' => 'admin@example.com', 'password' => 'Password123', 'account_type' => 'admin'])
-            ->assertOk()->assertJsonPath('data.role', 'admin')->assertJsonPath('data.user.role', 'admin');
+            ->assertOk()->assertJsonPath('data.role', 'admin')->assertJsonPath('data.user.role', 'admin')
+            ->assertJsonMissingPath('data.account')->assertJsonMissingPath('data.expires_in_days');
         $this->withToken($adminLogin->json('data.token'))->getJson('/api/dashboard')
             ->assertOk()->assertJsonPath('data.counts.total_sites', 2);
         $assignment = $this->withToken($adminLogin->json('data.token'))->postJson('/api/admin/inspections/assign', [

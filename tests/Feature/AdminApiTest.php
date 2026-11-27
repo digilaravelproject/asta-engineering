@@ -56,6 +56,28 @@ class AdminApiTest extends TestCase
             ->assertJsonPath('data.token_type', 'Bearer')
             ->assertJsonMissingPath('data.admin');
 
+        $this->assertSame([
+            'id',
+            'name',
+            'enterprise_name',
+            'employee_license_code',
+            'email',
+            'phone',
+            'profile_image_path',
+            'language',
+            'push_notifications',
+            'biometric_lock',
+            'email_verified_at',
+            'created_at',
+            'updated_at',
+            'role',
+        ], array_keys($signup->json('data.user')));
+        $signup->assertJsonPath('data.user.profile_image_path', null)
+            ->assertJsonPath('data.user.language', 'en-US')
+            ->assertJsonPath('data.user.push_notifications', true)
+            ->assertJsonPath('data.user.biometric_lock', false)
+            ->assertJsonPath('data.user.email_verified_at', null);
+
         $token = $signup->json('data.token');
         $headers = ['Authorization' => 'Bearer '.$token];
 

@@ -80,4 +80,24 @@ class User extends Authenticatable
     {
         return $this->hasMany(Checkpoint::class, 'admin_id');
     }
+
+    public function authenticationData(string $role = 'admin'): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'enterprise_name' => $this->enterprise_name,
+            'employee_license_code' => $this->employee_license_code,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'profile_image_path' => $this->profile_image_path,
+            'language' => $this->language,
+            'push_notifications' => $this->push_notifications,
+            'biometric_lock' => $this->biometric_lock,
+            'email_verified_at' => $this->email_verified_at,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+            'role' => $role,
+        ];
+    }
 }

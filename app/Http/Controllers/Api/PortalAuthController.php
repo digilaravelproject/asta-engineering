@@ -44,13 +44,15 @@ class PortalAuthController extends Controller
             'expires_at' => now()->addDays(30),
         ]);
 
-        $account->setAttribute('role', $resolvedRole);
+        $accountData = $account instanceof User
+            ? $account->authenticationData($resolvedRole)
+            : tap($account, fn ($account) => $account->setAttribute('role', $resolvedRole));
 
         return response()->json([
             'success' => true,
             'message' => 'Login successful.',
             'data' => [
-                'user' => $account,
+                'user' => $accountData,
                 'role' => $resolvedRole,
                 'token' => $plainToken,
                 'token_type' => 'Bearer',

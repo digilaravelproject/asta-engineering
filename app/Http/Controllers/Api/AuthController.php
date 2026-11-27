@@ -30,9 +30,8 @@ class AuthController extends Controller
 
         unset($validated['terms_accepted']);
         $validated['email'] = Str::lower($validated['email']);
-        $user = User::create($validated);
+        $user = User::create($validated)->refresh();
         $token = $this->createApiToken($user);
-        $user->setAttribute('role', 'admin');
 
         Mail::to($user->email)->send(new ActionMail(
             'Welcome to ASTA Engineering',
@@ -285,13 +284,11 @@ class AuthController extends Controller
 
     private function authenticationResponse(User $user, string $token, string $message, int $status = 200): JsonResponse
     {
-        $user->setAttribute('role', 'admin');
-
         return response()->json([
             'success' => true,
             'message' => $message,
             'data' => [
-                'user' => $user,
+                'user' => $user->authenticationData(),
                 'role' => 'admin',
                 'token' => $token,
                 'token_type' => 'Bearer',

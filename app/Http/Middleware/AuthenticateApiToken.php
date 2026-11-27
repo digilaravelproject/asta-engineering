@@ -38,7 +38,7 @@ class AuthenticateApiToken
 
         $request->setUserResolver(fn () => $account);
         $request->attributes->set('api_token', $token);
-        $request->attributes->set('account_type', $token->user_id ? 'admin' : ($token->staff_id ? $token->staff->role : 'user'));
+        $request->attributes->set('account_type', $token->user_id ? 'admin' : ($token->staff_id ? $token->staff->role : 'customer'));
         $request->attributes->set('admin_id', $token->user_id ?: ($token->staff_id ? $token->staff->admin_id : $token->customer->admin_id));
 
         return $next($request);

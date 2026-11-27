@@ -17,13 +17,15 @@ class PortalAuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'id' => ['required_without:login', 'string'],
-            'login' => ['required_without:id', 'string'],
+            'id' => ['required_without_all:login,email', 'string'],
+            'login' => ['required_without_all:id,email', 'string'],
+            'email' => ['required_without_all:id,login', 'email:rfc'],
             'password' => ['required', 'string'],
+            'account_type' => ['sometimes', 'string', 'in:admin,officer,inspector,customer,user'],
         ]);
 
-        $identifier = trim($validated['id'] ?? $validated['login']);
-        [$account, $resolvedRole] = $this->findAccount($identifier, $validated['password']);
+        $identifier = trim($validated['id'] ?? $validated['login'] ?? $validated['email']);
+        [$account, $resolvedRole] = $this->findAccount($identifier, $validated['password'], $validated['account_type'] ?? null);
 
         if (! $account) {
             return response()->json(['success' => false, 'message' => 'Invalid login credentials.'], 401);
@@ -74,18 +76,24 @@ class PortalAuthController extends Controller
         return response()->json(['success' => true, 'data' => ['user' => $account, 'role' => $role]]);
     }
 
-    private function findAccount(string $identifier, string $password): array
+    private function findAccount(string $identifier, string $password, ?string $requestedRole = null): array
     {
         $normalized = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? Str::lower($identifier) : $identifier;
         $candidates = collect();
 
-        User::where('email', $normalized)->orWhere('phone', $identifier)->get()
-            ->each(fn (User $account) => $candidates->push([$account, 'admin']));
-        Staff::where('role', 'inspector')
-            ->where(fn ($query) => $query->where('email', $normalized)->orWhere('mobile_number', $identifier)->orWhere('employee_id', $identifier))
-            ->get()->each(fn (Staff $account) => $candidates->push([$account, 'inspector']));
-        Customer::where(fn ($query) => $query->where('email', $normalized)->orWhere('mobile_number', $identifier))
-            ->get()->each(fn (Customer $account) => $candidates->push([$account, 'user']));
+        if (! $requestedRole || $requestedRole === 'admin') {
+            User::where('email', $normalized)->orWhere('phone', $identifier)->get()
+                ->each(fn (User $account) => $candidates->push([$account, 'admin']));
+        }
+        if (! $requestedRole || in_array($requestedRole, ['officer', 'inspector'], true)) {
+            Staff::where('role', 'inspector')
+                ->where(fn ($query) => $query->where('email', $normalized)->orWhere('mobile_number', $identifier)->orWhere('employee_id', $identifier))
+                ->get()->each(fn (Staff $account) => $candidates->push([$account, 'inspector']));
+        }
+        if (! $requestedRole || in_array($requestedRole, ['customer', 'user'], true)) {
+            Customer::where(fn ($query) => $query->where('email', $normalized)->orWhere('mobile_number', $identifier))
+                ->get()->each(fn (Customer $account) => $candidates->push([$account, 'customer']));
+        }
 
         return $candidates->first(fn (array $candidate) => Hash::check($password, $candidate[0]->password)) ?? [null, null];
     }

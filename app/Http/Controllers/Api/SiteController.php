@@ -19,7 +19,7 @@ class SiteController extends Controller
     {
         $request->validate(['per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
         $sites = $this->baseQuery($request)
-            ->with(['customer', 'equipments'])
+            ->with(['customer', 'state', 'equipments'])
             ->withCount('equipments')
             ->latest()
             ->paginate($request->integer('per_page', 15));
@@ -41,9 +41,11 @@ class SiteController extends Controller
                     ->orWhere('road_street_lane', 'like', "%{$term}%")
                     ->orWhere('area_locality', 'like', "%{$term}%")
                     ->orWhere('pincode', 'like', "%{$term}%")
+                    ->orWhere('full_address', 'like', "%{$term}%")
+                    ->orWhereHas('state', fn (Builder $state) => $state->where('name', 'like', "%{$term}%"))
                     ->orWhereHas('customer', fn (Builder $customer) => $customer->where('company_name', 'like', "%{$term}%"));
             })
-            ->with(['customer', 'equipments'])
+            ->with(['customer', 'state', 'equipments'])
             ->withCount('equipments')
             ->latest()
             ->paginate($request->integer('per_page', 15));
@@ -56,10 +58,9 @@ class SiteController extends Controller
         $validated = $this->validateSite($request);
         $this->ownedCustomer($request, (int) $validated['customer_id']);
         $validated['is_active'] = $this->activeValue($request);
-        $site = Site::create($validated)->load(['customer', 'equipments']);
+        $site = Site::create($validated)->load(['customer', 'state', 'equipments']);
 
-        $recipient = $site->email ?: $site->customer->email;
-        Mail::to($recipient)->send(new ActionMail(
+        Mail::to($site->customer->email)->send(new ActionMail(
             'New Site Added to Your Account',
             "Hello {$site->customer->contact_person_name},\n\nA new site has been added for {$site->customer->company_name}.\n\nSite: {$site->site_name}\nLocation: ".$this->siteLocation($site),
         ));
@@ -72,7 +73,7 @@ class SiteController extends Controller
     public function show(Request $request, int $site): JsonResponse
     {
         $record = $this->baseQuery($request)
-            ->with(['customer', 'equipments'])
+            ->with(['customer', 'state', 'equipments'])
             ->withCount('equipments')
             ->findOrFail($site);
 
@@ -98,7 +99,7 @@ class SiteController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Site updated successfully.',
-            'data' => $record->fresh()->load(['customer', 'equipments']),
+            'data' => $record->fresh()->load(['customer', 'state', 'equipments']),
         ]);
     }
 
@@ -129,7 +130,11 @@ class SiteController extends Controller
 
         return $request->validate([
             'customer_id' => [$presence, 'integer', 'exists:customers,id'],
+            'state_id' => [$presence, 'integer', 'exists:state,id'],
             'site_name' => [$presence, 'string', 'max:150'],
+            'full_address' => [$presence, 'string', 'max:1000'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'flat_door_block' => ['nullable', 'string', 'max:150'],
             'building_premises' => ['nullable', 'string', 'max:150'],
             'road_street_lane' => ['nullable', 'string', 'max:150'],
@@ -155,7 +160,7 @@ class SiteController extends Controller
 
     private function siteLocation(Site $site): string
     {
-        return collect([
+        return $site->full_address ?: collect([
             $site->flat_door_block,
             $site->building_premises,
             $site->road_street_lane,

@@ -9,7 +9,7 @@ class Staff extends Model
     protected $table = 'staff';
 
     protected $fillable = [
-        'admin_id', 'full_name', 'email', 'mobile_number', 'employee_id', 'role',
+        'admin_id', 'full_name', 'email', 'mobile_number', 'employee_id', 'certification', 'role',
         'password', 'profile_image_path', 'is_active',
     ];
 

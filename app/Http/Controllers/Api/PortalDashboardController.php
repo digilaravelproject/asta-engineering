@@ -17,7 +17,7 @@ class PortalDashboardController extends Controller
     {
         return match ($request->attributes->get('account_type')) {
             'inspector' => $this->inspectorDashboard($request),
-            'user' => $this->userDashboard($request),
+            'customer' => $this->customerDashboard($request),
             default => (new DashboardController)($request),
         };
     }
@@ -42,7 +42,7 @@ class PortalDashboardController extends Controller
         return response()->json(['success' => true, 'data' => ['role' => 'inspector', 'counts' => $counts, 'recent_assignments' => $recentAssignments]]);
     }
 
-    private function userDashboard(Request $request): JsonResponse
+    private function customerDashboard(Request $request): JsonResponse
     {
         $customerId = $request->user()->id;
         $siteIds = Site::where('customer_id', $customerId)->select('id');
@@ -56,6 +56,6 @@ class PortalDashboardController extends Controller
             'unread_notifications' => AdminNotification::where('customer_id', $customerId)->whereNull('read_at')->count(),
         ];
 
-        return response()->json(['success' => true, 'data' => ['role' => 'user', 'counts' => $counts]]);
+        return response()->json(['success' => true, 'data' => ['role' => 'customer', 'counts' => $counts]]);
     }
 }

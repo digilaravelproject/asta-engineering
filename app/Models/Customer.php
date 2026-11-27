@@ -17,7 +17,7 @@ class Customer extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['password' => 'hashed', 'is_active' => 'boolean'];
     }
 
     public function admin()

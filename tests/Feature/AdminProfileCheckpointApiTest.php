@@ -108,10 +108,13 @@ class AdminProfileCheckpointApiTest extends TestCase
     {
         return $this->postJson('/api/admin/auth/signup', [
             'name' => 'Asta Admin',
+            'enterprise_name' => 'ASTA Engineering Pvt Ltd',
+            'employee_license_code' => 'LIC-'.substr(hash('sha256', $email), 0, 12),
             'email' => $email,
             'phone' => $phone,
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
+            'terms_accepted' => true,
         ])->assertCreated()->json('data.token');
     }
 }

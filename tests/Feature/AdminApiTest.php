@@ -6,6 +6,7 @@ use App\Mail\ActionMail;
 use App\Models\Customer;
 use App\Models\OneTimePassword;
 use App\Models\Staff;
+use App\Models\State;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -23,14 +24,30 @@ class AdminApiTest extends TestCase
         Mail::fake();
     }
 
+    public function test_public_state_api_returns_all_seeded_lgd_states(): void
+    {
+        $this->getJson('/api/states')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('count', 36)
+            ->assertJsonFragment(['lgd_code' => '27', 'name' => 'Maharashtra', 'type' => 'S']);
+
+        $this->getJson('/api/states?type=U')
+            ->assertOk()
+            ->assertJsonMissing(['name' => 'Maharashtra']);
+    }
+
     public function test_admin_can_signup_login_and_manage_customers_and_sites(): void
     {
         $signup = $this->postJson('/api/admin/auth/signup', [
             'name' => 'Asta Admin',
+            'enterprise_name' => 'ASTA Engineering Pvt Ltd',
+            'employee_license_code' => 'AE-ADM-024',
             'email' => 'admin@example.com',
             'phone' => '+919876543210',
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
+            'terms_accepted' => true,
         ])->assertCreated()->assertJsonPath('success', true);
 
         $token = $signup->json('data.token');
@@ -54,17 +71,19 @@ class AdminApiTest extends TestCase
 
         $customerId = $customer->json('data.id');
         $this->assertNull($customer->json('data.password'));
-        $this->assertTrue(Hash::check('info@123', Customer::findOrFail($customerId)->password));
+        $this->assertTrue(Hash::check('arengineering@123', Customer::findOrFail($customerId)->password));
 
         Mail::assertSent(ActionMail::class, function (ActionMail $mail): bool {
             return $mail->hasTo('info@arengineering.com')
                 && $mail->subjectLine === 'Your ASTA Engineering Customer Account'
-                && str_contains($mail->body, 'Temporary password: info@123');
+                && str_contains($mail->body, 'Password: arengineering@123');
         });
 
         $site = $this->withHeaders($headers)->postJson('/api/admin/sites', [
             'customer_id' => $customerId,
+            'state_id' => State::where('name', 'Maharashtra')->value('id'),
             'site_name' => 'MIDC Plant',
+            'full_address' => 'Warehouse 1, Pimpri MIDC, Pune, Maharashtra 411018',
             'building_premises' => 'Warehouse 1',
             'area_locality' => 'Pimpri MIDC',
             'pincode' => '411018',
@@ -76,7 +95,7 @@ class AdminApiTest extends TestCase
         $siteId = $site->json('data.id');
 
         Mail::assertSent(ActionMail::class, function (ActionMail $mail): bool {
-            return $mail->hasTo('plant@example.com')
+            return $mail->hasTo('info@arengineering.com')
                 && $mail->subjectLine === 'New Site Added to Your Account'
                 && str_contains($mail->body, 'MIDC Plant');
         });
@@ -162,12 +181,14 @@ class AdminApiTest extends TestCase
     public function test_an_admin_cannot_access_another_admins_records(): void
     {
         $first = $this->postJson('/api/admin/auth/signup', [
-            'name' => 'First', 'email' => 'first@example.com', 'phone' => '9000000001',
+            'name' => 'First', 'enterprise_name' => 'First Enterprise', 'employee_license_code' => 'ADM-FIRST', 'email' => 'first@example.com', 'phone' => '9000000001',
             'password' => 'Password123', 'password_confirmation' => 'Password123',
+            'terms_accepted' => true,
         ]);
         $second = $this->postJson('/api/admin/auth/signup', [
-            'name' => 'Second', 'email' => 'second@example.com', 'phone' => '9000000002',
+            'name' => 'Second', 'enterprise_name' => 'Second Enterprise', 'employee_license_code' => 'ADM-SECOND', 'email' => 'second@example.com', 'phone' => '9000000002',
             'password' => 'Password123', 'password_confirmation' => 'Password123',
+            'terms_accepted' => true,
         ]);
 
         $customer = $this->withToken($first->json('data.token'))->postJson('/api/admin/customers', [
@@ -185,8 +206,9 @@ class AdminApiTest extends TestCase
     {
         Storage::fake('public');
         $signup = $this->postJson('/api/admin/auth/signup', [
-            'name' => 'Admin', 'email' => 'admin@example.com', 'phone' => '9000000010',
+            'name' => 'Admin', 'enterprise_name' => 'Equipment Enterprise', 'employee_license_code' => 'ADM-EQUIPMENT', 'email' => 'admin@example.com', 'phone' => '9000000010',
             'password' => 'Password123', 'password_confirmation' => 'Password123',
+            'terms_accepted' => true,
         ]);
         $token = $signup->json('data.token');
 
@@ -197,6 +219,8 @@ class AdminApiTest extends TestCase
         ]);
         $site = $this->withToken($token)->postJson('/api/admin/sites', [
             'customer_id' => $customer->json('data.id'), 'site_name' => 'MIDC Plant',
+            'state_id' => State::where('name', 'Maharashtra')->value('id'),
+            'full_address' => 'MIDC Plant, Pune, Maharashtra',
             'email' => 'site@example.com',
         ]);
 
@@ -236,6 +260,8 @@ class AdminApiTest extends TestCase
         $this->withToken($token)->getJson('/api/admin/staff/search?q=INS-001')->assertOk()->assertJsonPath('data.data.0.id', $staffId);
         $this->withToken($token)->getJson('/api/admin/staff/'.$staffId)->assertOk();
         $this->withToken($token)->patchJson('/api/admin/staff/'.$staffId, ['mobile_number' => '9000000013'])->assertOk();
+        $this->assertTrue(Hash::check('tusharpatil@123', Staff::findOrFail($staffId)->password));
+        Mail::assertSent(ActionMail::class, fn (ActionMail $mail): bool => $mail->hasTo('tushar@example.com') && $mail->subjectLine === 'Your ASTA Engineering Staff Profile Was Updated' && str_contains($mail->body, 'Password: tusharpatil@123'));
 
         $this->withToken($token)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_customers', 1)

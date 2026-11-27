@@ -25,7 +25,7 @@ class AssignedSiteController extends Controller
                         ->orWhereHas('customer', fn (Builder $customer) => $customer->where('company_name', 'like', "%{$term}%"));
                 });
             })
-            ->with('customer')
+            ->with(['customer', 'state'])
             ->withCount('equipments');
 
         if ($request->attributes->get('account_type') === 'inspector') {
@@ -45,7 +45,7 @@ class AssignedSiteController extends Controller
     public function show(Request $request, int $site): JsonResponse
     {
         $inspectorId = $request->attributes->get('account_type') === 'inspector' ? $request->user()->id : null;
-        $query = $this->accessibleSites($request)->with(['customer', 'equipments.certificates']);
+        $query = $this->accessibleSites($request)->with(['customer', 'state', 'equipments.certificates']);
         if ($inspectorId) {
             $query->with(['inspections' => fn ($q) => $q->where('inspector_id', $inspectorId)->with('equipment')->orderBy('scheduled_at')]);
         } else {
@@ -63,14 +63,14 @@ class AssignedSiteController extends Controller
     {
         return match ($request->attributes->get('account_type')) {
             'inspector' => Site::query()->whereHas('inspections', fn (Builder $query) => $query->where('inspector_id', $request->user()->id)),
-            'user' => Site::query()->where('customer_id', $request->user()->id),
+            'customer' => Site::query()->where('customer_id', $request->user()->id),
             default => Site::query()->whereHas('customer', fn (Builder $query) => $query->where('admin_id', $request->attributes->get('admin_id'))),
         };
     }
 
     private function appendPresentationFields(Site $site): void
     {
-        $site->setAttribute('location', collect([$site->flat_door_block, $site->building_premises, $site->road_street_lane, $site->area_locality, $site->pincode])->filter()->implode(', '));
+        $site->setAttribute('location', $site->full_address ?: collect([$site->flat_door_block, $site->building_premises, $site->road_street_lane, $site->area_locality, $site->pincode])->filter()->implode(', '));
         $site->setAttribute('contact_name', $site->customer?->contact_person_name);
         $site->setAttribute('contact_phone', $site->mobile_number ?: $site->phone_number ?: $site->customer?->mobile_number);
     }

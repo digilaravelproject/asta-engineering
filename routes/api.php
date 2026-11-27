@@ -11,10 +11,12 @@ use App\Http\Controllers\Api\PortalAuthController;
 use App\Http\Controllers\Api\PortalDashboardController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SiteController;
+use App\Http\Controllers\Api\StateController;
 use App\Http\Controllers\Api\StaffController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [PortalAuthController::class, 'login']);
+Route::get('states', [StateController::class, 'index']);
 
 Route::middleware('api.token')->group(function (): void {
     Route::post('auth/logout', [PortalAuthController::class, 'logout']);

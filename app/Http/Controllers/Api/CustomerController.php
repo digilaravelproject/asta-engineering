@@ -9,8 +9,8 @@ use App\Services\AdminNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
@@ -55,8 +55,9 @@ class CustomerController extends Controller
         $validated = $this->validateCustomer($request);
         $validated['admin_id'] = $request->attributes->get('admin_id');
         $validated['is_active'] = $this->activeValue($request);
-        $temporaryPassword = explode('@', $validated['email'], 2)[0].'@123';
-        $validated['password'] = Hash::make($temporaryPassword);
+        $validated['email'] = Str::lower($validated['email']);
+        $temporaryPassword = $this->passwordFor($validated['company_name']);
+        $validated['password'] = $temporaryPassword;
 
         if ($request->hasFile('logo')) {
             $validated['logo_path'] = $request->file('logo')->store('customer-logos', 'public');
@@ -66,7 +67,7 @@ class CustomerController extends Controller
 
         Mail::to($customer->email)->send(new ActionMail(
             'Your ASTA Engineering Customer Account',
-            "Hello {$customer->contact_person_name},\n\nYour customer account for {$customer->company_name} has been created.\n\nEmail: {$customer->email}\nTemporary password: {$temporaryPassword}\n\nPlease keep these credentials secure.",
+            "Hello {$customer->contact_person_name},\n\nYour customer account for {$customer->company_name} has been created.\n\nUsername: {$customer->email}\nPassword: {$temporaryPassword}\n\nPlease keep these credentials secure.",
         ));
 
         AdminNotificationService::create($request->attributes->get('admin_id'), 'customer_created', 'Customer Added', "Customer {$customer->company_name} was added.", 'customer', $customer->id);
@@ -96,13 +97,25 @@ class CustomerController extends Controller
             $validated['logo_path'] = $request->file('logo')->store('customer-logos', 'public');
         }
 
+        $temporaryPassword = $this->passwordFor($validated['company_name'] ?? $record->company_name);
+        $validated['password'] = $temporaryPassword;
+        if (isset($validated['email'])) {
+            $validated['email'] = Str::lower($validated['email']);
+        }
+
         $record->update($validated);
+        $record->apiTokens()->delete();
+
+        Mail::to($record->email)->send(new ActionMail(
+            'Your ASTA Engineering Customer Profile Was Updated',
+            "Hello {$record->contact_person_name},\n\nYour customer profile was updated and your login credentials were refreshed.\n\nUsername: {$record->email}\nPassword: {$temporaryPassword}\n\nPlease keep these credentials secure.",
+        ));
 
         AdminNotificationService::create($request->attributes->get('admin_id'), 'customer_updated', 'Customer Updated', "Customer {$record->company_name} was updated.", 'customer', $record->id);
 
         return response()->json([
             'success' => true,
-            'message' => 'Customer updated successfully.',
+            'message' => 'Customer updated successfully. Refreshed credentials email sent.',
             'data' => $record->fresh()->load('sites'),
         ]);
     }
@@ -149,5 +162,10 @@ class CustomerController extends Controller
         }
 
         return $request->input('status', 'active') === 'active';
+    }
+
+    private function passwordFor(string $companyName): string
+    {
+        return Str::lower(preg_replace('/[^A-Za-z0-9]/', '', $companyName)).'@123';
     }
 }

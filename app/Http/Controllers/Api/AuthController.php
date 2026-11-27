@@ -20,11 +20,15 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
+            'enterprise_name' => ['required', 'string', 'max:150'],
+            'employee_license_code' => ['required', 'string', 'max:100', 'unique:users,employee_license_code'],
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/', 'unique:users,phone'],
             'password' => ['required', 'confirmed', Password::min(8)],
+            'terms_accepted' => ['accepted'],
         ]);
 
+        unset($validated['terms_accepted']);
         $validated['email'] = Str::lower($validated['email']);
         $user = User::create($validated);
         $token = $this->createApiToken($user);
@@ -45,11 +49,12 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'login' => ['required', 'string'],
+            'login' => ['required_without:email', 'string'],
+            'email' => ['required_without:login', 'email:rfc'],
             'password' => ['required', 'string'],
         ]);
 
-        $login = trim($validated['login']);
+        $login = trim($validated['login'] ?? $validated['email']);
         $user = filter_var($login, FILTER_VALIDATE_EMAIL)
             ? User::where('email', Str::lower($login))->first()
             : User::where('phone', $login)->first();

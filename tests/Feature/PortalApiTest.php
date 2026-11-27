@@ -37,7 +37,7 @@ class PortalApiTest extends TestCase
             'mobile_number' => '9000000004', 'employee_id' => 'INS-LOGIN', 'role' => 'inspector', 'password' => 'Inspector123', 'is_active' => true,
         ]);
 
-        $adminLogin = $this->postJson('/api/auth/login', ['id' => 'admin@example.com', 'password' => 'Password123'])
+        $adminLogin = $this->postJson('/api/auth/login', ['email' => 'admin@example.com', 'password' => 'Password123', 'account_type' => 'admin'])
             ->assertOk()->assertJsonPath('data.role', 'admin')->assertJsonPath('data.user.role', 'admin');
         $this->withToken($adminLogin->json('data.token'))->getJson('/api/dashboard')
             ->assertOk()->assertJsonPath('data.counts.total_sites', 2);
@@ -46,7 +46,7 @@ class PortalApiTest extends TestCase
             'scheduled_at' => now()->addHour()->toIso8601String(),
         ])->assertCreated();
 
-        $inspectorLogin = $this->postJson('/api/auth/login', ['id' => 'INS-LOGIN', 'password' => 'Inspector123'])
+        $inspectorLogin = $this->postJson('/api/auth/login', ['id' => 'INS-LOGIN', 'password' => 'Inspector123', 'account_type' => 'officer'])
             ->assertOk()->assertJsonPath('data.role', 'inspector')->assertJsonPath('data.user.role', 'inspector');
         $inspectorToken = $inspectorLogin->json('data.token');
         $this->withToken($inspectorToken)->getJson('/api/me')->assertOk()
@@ -71,11 +71,11 @@ class PortalApiTest extends TestCase
         $this->withToken($inspectorToken)->patchJson('/api/inspections/'.$assignment->json('data.id').'/status', ['status' => 'completed'])
             ->assertOk()->assertJsonPath('data.status', 'completed');
 
-        $userLogin = $this->postJson('/api/auth/login', ['id' => '9000000002', 'password' => 'Customer123'])
-            ->assertOk()->assertJsonPath('data.role', 'user')->assertJsonPath('data.user.role', 'user');
+        $userLogin = $this->postJson('/api/auth/login', ['email' => 'rahul@example.com', 'password' => 'Customer123', 'account_type' => 'customer'])
+            ->assertOk()->assertJsonPath('data.role', 'customer')->assertJsonPath('data.user.role', 'customer');
         $userToken = $userLogin->json('data.token');
         $this->withToken($userToken)->getJson('/api/admin/profile')->assertOk()
-            ->assertJsonPath('data.role', 'user')->assertJsonPath('data.email', 'rahul@example.com');
+            ->assertJsonPath('data.role', 'customer')->assertJsonPath('data.email', 'rahul@example.com');
         $this->withToken($userToken)->getJson('/api/admin/customers')->assertOk()->assertJsonCount(2, 'data.data');
         $this->withToken($userToken)->getJson('/api/sites/assigned')->assertOk()->assertJsonCount(1, 'data.data');
         $this->withToken($userToken)->getJson('/api/sites/'.$site->id)->assertOk();

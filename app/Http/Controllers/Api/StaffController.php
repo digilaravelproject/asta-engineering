@@ -22,7 +22,7 @@ class StaffController extends Controller
             'role' => ['sometimes', Rule::in(['admin', 'inspector'])],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
         ]);
-        $staff = $this->filteredQuery($request)->latest()->paginate($request->integer('per_page', 15));
+        $staff = $this->withProfileCounts($this->filteredQuery($request))->latest()->paginate($request->integer('per_page', 15));
 
         return response()->json(['success' => true, 'data' => $staff]);
     }
@@ -31,7 +31,7 @@ class StaffController extends Controller
     {
         $validated = $request->validate(['q' => ['required', 'string', 'max:100'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
         $term = $validated['q'];
-        $staff = $this->filteredQuery($request)
+        $staff = $this->withProfileCounts($this->filteredQuery($request))
             ->where(function (Builder $query) use ($term): void {
                 $query->where('full_name', 'like', "%{$term}%")
                     ->orWhere('email', 'like', "%{$term}%")
@@ -47,7 +47,9 @@ class StaffController extends Controller
         $validated = $this->validateStaff($request);
         $validated['admin_id'] = $request->attributes->get('admin_id');
         $validated['is_active'] = $this->activeValue($request);
-        $plainPassword = Str::lower(preg_replace('/[^A-Za-z0-9]/', '', $validated['full_name'])).'@123';
+        $validated['role'] ??= 'inspector';
+        $validated['email'] = Str::lower($validated['email']);
+        $plainPassword = $this->passwordFor($validated['full_name']);
         $validated['password'] = $plainPassword;
         if ($request->hasFile('profile_image')) {
             $validated['profile_image_path'] = $request->file('profile_image')->store('staff-profile-images', 'public');
@@ -56,7 +58,7 @@ class StaffController extends Controller
 
         Mail::to($staff->email)->send(new ActionMail(
             'Your ASTA Engineering Staff Account',
-            "Hello {$staff->full_name},\n\nYour {$staff->role} account was created.\n\nEmail: {$staff->email}\nPhone: {$staff->mobile_number}\nTemporary password: {$plainPassword}\n\nPlease keep these credentials secure.",
+            "Hello {$staff->full_name},\n\nYour {$staff->role} account was created.\n\nUsername: {$staff->email}\nPassword: {$plainPassword}\n\nPlease keep these credentials secure.",
         ));
         AdminNotificationService::create($request->attributes->get('admin_id'), 'staff_created', 'Staff Added', "{$staff->full_name} was added as {$staff->role}.", 'staff', $staff->id);
 
@@ -65,7 +67,7 @@ class StaffController extends Controller
 
     public function show(Request $request, int $staff): JsonResponse
     {
-        return response()->json(['success' => true, 'data' => $this->baseQuery($request)->findOrFail($staff)]);
+        return response()->json(['success' => true, 'data' => $this->withProfileCounts($this->baseQuery($request))->findOrFail($staff)]);
     }
 
     public function update(Request $request, int $staff): JsonResponse
@@ -78,16 +80,22 @@ class StaffController extends Controller
         if ($request->hasFile('profile_image')) {
             $validated['profile_image_path'] = $request->file('profile_image')->store('staff-profile-images', 'public');
         }
+        $plainPassword = $this->passwordFor($validated['full_name'] ?? $record->full_name);
+        $validated['password'] = $plainPassword;
+        if (isset($validated['email'])) {
+            $validated['email'] = Str::lower($validated['email']);
+        }
         $record->update($validated);
         $record->refresh();
+        $record->apiTokens()->delete();
 
         Mail::to($record->email)->send(new ActionMail(
             'Your ASTA Engineering Staff Profile Was Updated',
-            "Hello {$record->full_name},\n\nYour staff profile was updated.\n\nEmail: {$record->email}\nPhone: {$record->mobile_number}\nRole: {$record->role}\nStatus: ".($record->is_active ? 'Active' : 'Inactive'),
+            "Hello {$record->full_name},\n\nYour staff profile was updated and your login credentials were refreshed.\n\nUsername: {$record->email}\nPassword: {$plainPassword}\n\nStatus: ".($record->is_active ? 'Active' : 'Inactive'),
         ));
         AdminNotificationService::create($request->attributes->get('admin_id'), 'staff_updated', 'Staff Updated', "{$record->full_name}'s staff profile was updated.", 'staff', $record->id);
 
-        return response()->json(['success' => true, 'message' => 'Staff updated successfully. Notification email sent.', 'data' => $record]);
+        return response()->json(['success' => true, 'message' => 'Staff updated successfully. Refreshed credentials email sent.', 'data' => $this->withProfileCounts($this->baseQuery($request))->findOrFail($record->id)]);
     }
 
     public function destroy(Request $request, int $staff): JsonResponse
@@ -123,7 +131,8 @@ class StaffController extends Controller
             'email' => [$presence, 'email:rfc', 'max:255', Rule::unique('staff')->where('admin_id', $adminId)->ignore($staff?->id)],
             'mobile_number' => [$presence, 'string', 'regex:/^\+?[0-9]{8,15}$/', Rule::unique('staff')->where('admin_id', $adminId)->ignore($staff?->id)],
             'employee_id' => ['nullable', 'string', 'max:100', Rule::unique('staff')->where('admin_id', $adminId)->ignore($staff?->id)],
-            'role' => [$presence, Rule::in(['admin', 'inspector'])],
+            'role' => ['sometimes', Rule::in(['admin', 'inspector'])],
+            'certification' => ['nullable', 'string', 'max:255'],
             'profile_image' => ['nullable', 'image', 'max:2048'],
             'is_active' => ['sometimes', 'boolean'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
@@ -133,5 +142,18 @@ class StaffController extends Controller
     private function activeValue(Request $request): bool
     {
         return $request->has('is_active') ? $request->boolean('is_active') : $request->input('status', 'active') === 'active';
+    }
+
+    private function withProfileCounts(Builder $query): Builder
+    {
+        return $query->withCount([
+            'inspections as active_assignments_count' => fn (Builder $query) => $query->whereIn('status', ['pending', 'in_progress']),
+            'inspections as completed_audits_count' => fn (Builder $query) => $query->where('status', 'completed'),
+        ]);
+    }
+
+    private function passwordFor(string $fullName): string
+    {
+        return Str::lower(preg_replace('/[^A-Za-z0-9]/', '', $fullName)).'@123';
     }
 }

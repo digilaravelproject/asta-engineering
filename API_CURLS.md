@@ -17,10 +17,13 @@ curl --request POST 'http://localhost/asta-engineering/public/api/admin/auth/sig
   --header 'Content-Type: application/json' \
   --data-raw '{
     "name": "Asta Admin",
+    "enterprise_name": "Astha Engineering Solutions Pvt. Ltd.",
+    "employee_license_code": "AE-ADM-024",
     "email": "admin@astaengineering.com",
     "phone": "+919876543210",
     "password": "Password123",
-    "password_confirmation": "Password123"
+    "password_confirmation": "Password123",
+    "terms_accepted": true
   }'
 ```
 
@@ -206,7 +209,11 @@ curl --request POST 'http://localhost/asta-engineering/public/api/admin/sites' \
   --header 'Content-Type: application/json' \
   --data-raw '{
     "customer_id": 1,
+    "state_id": 20,
     "site_name": "MIDC Plant - Warehouse 1",
+    "full_address": "Block A, Warehouse 1, MIDC Main Road, Pimpri, Maharashtra 411018",
+    "latitude": 18.6298,
+    "longitude": 73.7997,
     "flat_door_block": "Block A",
     "building_premises": "Warehouse 1",
     "road_street_lane": "MIDC Main Road",
@@ -258,7 +265,9 @@ curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/sites/1
   --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
   --header 'Content-Type: application/json' \
   --data-raw '{
+    "state_id": 20,
     "site_name": "MIDC Plant - Warehouse 2",
+    "full_address": "Warehouse 2, MIDC Main Road, Pimpri, Maharashtra 411018",
     "building_premises": "Warehouse 2",
     "area_locality": "Pimpri MIDC",
     "pincode": "411018",
@@ -401,6 +410,7 @@ curl --request POST 'http://localhost/asta-engineering/public/api/admin/staff' \
   --form 'email=tushar.patil@example.com' \
   --form 'mobile_number=9876543212' \
   --form 'employee_id=INS-001' \
+  --form 'certification=ISO 9001 Field Inspector Level 2' \
   --form 'role=inspector' \
   --form 'status=active' \
   --form 'profile_image=@C:/full/path/profile.jpg'
@@ -449,6 +459,7 @@ curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/staff/1
     "email": "tushar.patil@example.com",
     "mobile_number": "9876543213",
     "employee_id": "INS-001",
+    "certification": "ISO 9001 Field Inspector Level 2",
     "role": "inspector",
     "status": "active"
   }'
@@ -639,10 +650,11 @@ default `MAIL_MAILER=log`, emails are written to `storage/logs/laravel.log`.
 # Shared Admin, Inspector and User Mobile APIs
 
 These endpoints use the same URL for all three roles. The Bearer token decides
-which records and dashboard fields are returned. `user` means the customer
-account created through the admin customer API. Do not send a role during login;
-the API identifies the account from `id` and the verified password. The `id`
-may be an email or mobile number, and may also be an employee ID for inspectors.
+which records and dashboard fields are returned. `customer` means the customer
+account created through the admin customer API. You may send `account_type` as
+`admin`, `officer`, or `customer`; this matches the login tabs. The API also
+supports automatic role detection when that field is omitted. `id` may be an
+email or mobile number, and may also be an employee ID for inspectors.
 
 ## 47. Shared login - admin
 
@@ -651,8 +663,9 @@ curl --request POST 'http://localhost/asta-engineering/public/api/auth/login' \
   --header 'Accept: application/json' \
   --header 'Content-Type: application/json' \
   --data-raw '{
-    "id": "admin@astaengineering.com",
-    "password": "Password123"
+    "email": "admin@astaengineering.com",
+    "password": "Password123",
+    "account_type": "admin"
   }'
 ```
 
@@ -666,7 +679,8 @@ curl --request POST 'http://localhost/asta-engineering/public/api/auth/login' \
   --header 'Content-Type: application/json' \
   --data-raw '{
     "id": "INS-001",
-    "password": "tusharpatil@123"
+    "password": "tusharpatil@123",
+    "account_type": "officer"
   }'
 ```
 
@@ -679,8 +693,9 @@ curl --request POST 'http://localhost/asta-engineering/public/api/auth/login' \
   --header 'Accept: application/json' \
   --header 'Content-Type: application/json' \
   --data-raw '{
-    "id": "info@arengineering.com",
-    "password": "info@123"
+    "email": "info@arengineering.com",
+    "password": "arengineering@123",
+    "account_type": "customer"
   }'
 ```
 

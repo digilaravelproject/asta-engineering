@@ -28,6 +28,7 @@ class User extends Authenticatable
         'language',
         'push_notifications',
         'biometric_lock',
+        'dark_mode',
         'password',
     ];
 
@@ -53,6 +54,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'push_notifications' => 'boolean',
             'biometric_lock' => 'boolean',
+            'dark_mode' => 'boolean',
         ];
     }
 

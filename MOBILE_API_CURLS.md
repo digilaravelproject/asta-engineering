@@ -321,7 +321,51 @@ curl --request DELETE 'http://localhost/asta-engineering/public/api/admin/sites/
   --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE'
 ```
 
-## 7. Logged-in account and logout
+## 7. Admin profile, preferences, and password
+
+### Update profile
+
+```bash
+curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/profile' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "name": "Vikramaditya Deshmukh",
+    "email": "vikram.deshmukh@asthaengineering.in",
+    "phone": "+91 22 4092 8800"
+  }'
+```
+
+### Update preferences
+
+```bash
+curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/preferences' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "push_notifications": true,
+    "biometric_lock": true,
+    "dark_mode": false
+  }'
+```
+
+### Update password
+
+```bash
+curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/password' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "current_password": "Password123",
+    "new_password": "NewPassword123",
+    "new_password_confirmation": "NewPassword123"
+  }'
+```
+
+## 8. Logged-in account and logout
 
 ```bash
 curl --request GET 'http://localhost/asta-engineering/public/api/me' \

@@ -11,8 +11,8 @@ use App\Http\Controllers\Api\PortalAuthController;
 use App\Http\Controllers\Api\PortalDashboardController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SiteController;
-use App\Http\Controllers\Api\StateController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\StateController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [PortalAuthController::class, 'login']);
@@ -49,6 +49,8 @@ Route::prefix('admin')->group(function (): void {
     Route::middleware('api.token')->group(function (): void {
         Route::get('profile', [ProfileController::class, 'show']);
         Route::match(['put', 'patch'], 'profile', [ProfileController::class, 'update']);
+        Route::match(['put', 'patch'], 'preferences', [ProfileController::class, 'updatePreferences']);
+        Route::match(['put', 'patch'], 'password', [ProfileController::class, 'updatePassword']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
         Route::get('checkpoints/search', [CheckpointController::class, 'search']);

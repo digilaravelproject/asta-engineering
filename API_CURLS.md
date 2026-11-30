@@ -540,19 +540,63 @@ curl --request GET 'http://localhost/asta-engineering/public/api/admin/profile' 
   --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE'
 ```
 
-## 39. Update admin profile picture and preferences
+## 39. Update admin profile
 
-Use a locale code such as `en-US`, `en-IN`, `hi-IN`, or `mr-IN` for `language`.
+Spaces, hyphens, and parentheses are removed from the phone number before it is
+validated and saved.
+
+```bash
+curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/profile' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "name": "Vikramaditya Deshmukh",
+    "email": "vikram.deshmukh@asthaengineering.in",
+    "phone": "+91 22 4092 8800"
+  }'
+```
+
+Optional profile-picture upload:
 
 ```bash
 curl --request POST 'http://localhost/asta-engineering/public/api/admin/profile' \
   --header 'Accept: application/json' \
   --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
   --form '_method=PATCH' \
-  --form 'profile_image=@C:/full/path/profile.jpg' \
-  --form 'language=en-IN' \
-  --form 'push_notifications=1' \
-  --form 'biometric_lock=1'
+  --form 'profile_image=@C:/full/path/profile.jpg'
+```
+
+## 39A. Update admin preferences
+
+Each field is optional, but at least one preference must be sent.
+
+```bash
+curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/preferences' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "push_notifications": true,
+    "biometric_lock": true,
+    "dark_mode": false
+  }'
+```
+
+## 39B. Update admin password
+
+The current login remains active. All other login sessions are revoked.
+
+```bash
+curl --request PATCH 'http://localhost/asta-engineering/public/api/admin/password' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "current_password": "Password123",
+    "new_password": "NewPassword123",
+    "new_password_confirmation": "NewPassword123"
+  }'
 ```
 
 ## 40. Add checkpoint

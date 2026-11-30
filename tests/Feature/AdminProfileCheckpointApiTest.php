@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ActionMail;
 use App\Models\Checkpoint;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -19,7 +21,7 @@ class AdminProfileCheckpointApiTest extends TestCase
         Mail::fake();
     }
 
-    public function test_admin_can_view_and_update_profile_image_and_preferences(): void
+    public function test_admin_can_view_and_update_profile_and_preferences(): void
     {
         Storage::fake('public');
         $token = $this->signup('admin@example.com', '9000000020');
@@ -29,20 +31,30 @@ class AdminProfileCheckpointApiTest extends TestCase
             ->assertJsonPath('data.email', 'admin@example.com')
             ->assertJsonPath('data.preferences.language', 'en-US')
             ->assertJsonPath('data.preferences.push_notifications', true)
-            ->assertJsonPath('data.preferences.biometric_lock', false);
+            ->assertJsonPath('data.preferences.biometric_lock', false)
+            ->assertJsonPath('data.preferences.dark_mode', false);
 
         $firstUpdate = $this->withToken($token)->patch('/api/admin/profile', [
+            'name' => 'Vikramaditya Deshmukh',
+            'email' => 'vikram@example.com',
+            'phone' => '+91 98200 12345',
             'profile_image' => UploadedFile::fake()->image('first-avatar.jpg'),
-            'language' => 'hi-IN',
-            'push_notifications' => false,
-            'biometric_lock' => true,
         ], ['Accept' => 'application/json'])->assertOk()
-            ->assertJsonPath('data.preferences.language', 'hi-IN')
-            ->assertJsonPath('data.preferences.push_notifications', false)
-            ->assertJsonPath('data.preferences.biometric_lock', true);
+            ->assertJsonPath('data.name', 'Vikramaditya Deshmukh')
+            ->assertJsonPath('data.email', 'vikram@example.com')
+            ->assertJsonPath('data.phone', '+919820012345');
 
         $firstPath = $firstUpdate->json('data.profile_image_path');
         Storage::disk('public')->assertExists($firstPath);
+
+        $this->withToken($token)->patchJson('/api/admin/preferences', [
+            'push_notifications' => false,
+            'biometric_lock' => true,
+            'dark_mode' => true,
+        ])->assertOk()
+            ->assertJsonPath('data.push_notifications', false)
+            ->assertJsonPath('data.biometric_lock', true)
+            ->assertJsonPath('data.dark_mode', true);
 
         $secondUpdate = $this->withToken($token)->patch('/api/admin/profile', [
             'profile_image' => UploadedFile::fake()->image('second-avatar.jpg'),
@@ -50,6 +62,50 @@ class AdminProfileCheckpointApiTest extends TestCase
 
         Storage::disk('public')->assertMissing($firstPath);
         Storage::disk('public')->assertExists($secondUpdate->json('data.profile_image_path'));
+
+        $this->assertDatabaseHas(User::class, [
+            'email' => 'vikram@example.com',
+            'phone' => '+919820012345',
+            'push_notifications' => false,
+            'biometric_lock' => true,
+            'dark_mode' => true,
+        ]);
+    }
+
+    public function test_admin_can_update_password_and_other_sessions_are_revoked(): void
+    {
+        $currentToken = $this->signup('admin@example.com', '9000000024');
+        $otherToken = $this->postJson('/api/admin/auth/login', [
+            'email' => 'admin@example.com',
+            'password' => 'Password123',
+        ])->assertOk()->json('data.token');
+
+        $this->withToken($currentToken)->patchJson('/api/admin/password', [
+            'current_password' => 'WrongPassword123',
+            'new_password' => 'NewPassword123',
+            'new_password_confirmation' => 'NewPassword123',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('current_password');
+
+        $this->withToken($currentToken)->patchJson('/api/admin/password', [
+            'current_password' => 'Password123',
+            'new_password' => 'NewPassword123',
+            'new_password_confirmation' => 'NewPassword123',
+        ])->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->withToken($currentToken)->getJson('/api/admin/profile')->assertOk();
+        $this->withToken($otherToken)->getJson('/api/admin/profile')->assertUnauthorized();
+        $this->postJson('/api/admin/auth/login', [
+            'email' => 'admin@example.com',
+            'password' => 'Password123',
+        ])->assertUnauthorized();
+        $this->postJson('/api/admin/auth/login', [
+            'email' => 'admin@example.com',
+            'password' => 'NewPassword123',
+        ])->assertOk();
+
+        Mail::assertSent(ActionMail::class, fn (ActionMail $mail): bool => $mail->hasTo('admin@example.com') && $mail->subjectLine === 'Password Updated Successfully');
     }
 
     public function test_admin_can_search_list_and_manage_only_their_checkpoints(): void

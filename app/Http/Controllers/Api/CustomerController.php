@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Mail\ActionMail;
 use App\Models\Customer;
+use App\Models\Site;
 use App\Services\AdminNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -83,6 +84,19 @@ class CustomerController extends Controller
             ->findOrFail($customer);
 
         return response()->json(['success' => true, 'data' => $record]);
+    }
+
+    public function sites(Request $request, int $customer): JsonResponse
+    {
+        $request->validate(['per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
+        $ownedCustomer = $this->baseQuery($request)->findOrFail($customer);
+        $sites = Site::where('customer_id', $ownedCustomer->id)
+            ->with(['customer', 'state', 'equipments'])
+            ->withCount('equipments')
+            ->latest()
+            ->paginate($request->integer('per_page', 15));
+
+        return response()->json(['success' => true, 'data' => $sites]);
     }
 
     public function update(Request $request, int $customer): JsonResponse

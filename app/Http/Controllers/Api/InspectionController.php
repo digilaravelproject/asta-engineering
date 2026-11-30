@@ -52,7 +52,9 @@ class InspectionController extends Controller
             'status' => ['required', Rule::in(['in_progress', 'completed'])],
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
-        $record = Inspection::where('admin_id', $request->attributes->get('admin_id'))->findOrFail($inspection);
+        $record = Inspection::where('admin_id', $request->attributes->get('admin_id'))
+            ->when($request->attributes->get('api_token')?->staff_id, fn ($query) => $query->where('inspector_id', $request->user()->id))
+            ->findOrFail($inspection);
         $record->update($validated + ['completed_at' => $validated['status'] === 'completed' ? now() : null]);
 
         return response()->json(['success' => true, 'message' => 'Inspection status updated.', 'data' => $record->fresh()->load(['site.customer', 'equipment'])]);

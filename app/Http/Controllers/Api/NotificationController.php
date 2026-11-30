@@ -43,12 +43,16 @@ class NotificationController extends Controller
 
     private function baseQuery(Request $request): Builder
     {
-        return match ($request->attributes->get('account_type', 'admin')) {
-            'inspector' => AdminNotification::query()->where('staff_id', $request->user()->id),
-            'customer' => AdminNotification::query()->where('customer_id', $request->user()->id),
-            default => AdminNotification::query()
-                ->where('admin_id', $request->attributes->get('admin_id', $request->user()->id))
-                ->whereNull('staff_id')->whereNull('customer_id'),
-        };
+        $token = $request->attributes->get('api_token');
+        if ($token?->staff_id) {
+            return AdminNotification::query()->where('staff_id', $token->staff_id);
+        }
+        if ($token?->customer_id) {
+            return AdminNotification::query()->where('customer_id', $token->customer_id);
+        }
+
+        return AdminNotification::query()
+            ->where('admin_id', $request->attributes->get('admin_id', $request->user()->id))
+            ->whereNull('staff_id')->whereNull('customer_id');
     }
 }

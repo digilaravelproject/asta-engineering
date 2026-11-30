@@ -21,7 +21,7 @@ class PortalAuthController extends Controller
             'login' => ['required_without_all:id,email', 'string'],
             'email' => ['required_without_all:id,login', 'email:rfc'],
             'password' => ['required', 'string'],
-            'account_type' => ['sometimes', 'string', 'in:admin,officer,inspector,customer,user'],
+            'account_type' => ['sometimes', 'string', 'in:admin,officer,inspector,staff,customer,user'],
         ]);
 
         $identifier = trim($validated['id'] ?? $validated['login'] ?? $validated['email']);
@@ -85,10 +85,12 @@ class PortalAuthController extends Controller
             User::where('email', $normalized)->orWhere('phone', $identifier)->get()
                 ->each(fn (User $account) => $candidates->push([$account, 'admin']));
         }
-        if (! $requestedRole || in_array($requestedRole, ['officer', 'inspector'], true)) {
-            Staff::where('role', 'inspector')
+        if (! $requestedRole || in_array($requestedRole, ['officer', 'inspector', 'staff'], true)) {
+            Staff::query()
+                ->when($requestedRole === 'inspector', fn ($query) => $query->where('role', 'inspector'))
+                ->when($requestedRole === 'officer', fn ($query) => $query->whereIn('role', ['officer', 'inspector']))
                 ->where(fn ($query) => $query->where('email', $normalized)->orWhere('mobile_number', $identifier)->orWhere('employee_id', $identifier))
-                ->get()->each(fn (Staff $account) => $candidates->push([$account, 'inspector']));
+                ->get()->each(fn (Staff $account) => $candidates->push([$account, $account->role ?: 'staff']));
         }
         if (! $requestedRole || in_array($requestedRole, ['customer', 'user'], true)) {
             Customer::where(fn ($query) => $query->where('email', $normalized)->orWhere('mobile_number', $identifier))

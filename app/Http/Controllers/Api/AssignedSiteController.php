@@ -28,8 +28,8 @@ class AssignedSiteController extends Controller
             ->with(['customer', 'state'])
             ->withCount('equipments');
 
-        if ($request->attributes->get('account_type') === 'inspector') {
-            $inspectorId = $request->user()->id;
+        if ($request->attributes->get('api_token')?->staff_id) {
+            $inspectorId = $request->attributes->get('api_token')->staff_id;
             $query->withCount(['inspections as pending_inspections_count' => fn (Builder $q) => $q->where('inspector_id', $inspectorId)->whereIn('status', ['pending', 'in_progress'])])
                 ->orderByRaw('(SELECT MIN(scheduled_at) FROM inspections WHERE inspections.site_id = sites.id AND inspections.inspector_id = ? AND inspections.status IN (?, ?))', [$inspectorId, 'pending', 'in_progress']);
         } else {
@@ -44,7 +44,7 @@ class AssignedSiteController extends Controller
 
     public function show(Request $request, int $site): JsonResponse
     {
-        $inspectorId = $request->attributes->get('account_type') === 'inspector' ? $request->user()->id : null;
+        $inspectorId = $request->attributes->get('api_token')?->staff_id;
         $query = $this->accessibleSites($request)->with(['customer', 'state', 'equipments.certificates']);
         if ($inspectorId) {
             $query->with(['inspections' => fn ($q) => $q->where('inspector_id', $inspectorId)->with('equipment')->orderBy('scheduled_at')]);
@@ -59,13 +59,31 @@ class AssignedSiteController extends Controller
         return response()->json(['success' => true, 'data' => $record]);
     }
 
+    public function mySites(Request $request): JsonResponse
+    {
+        abort_unless($request->attributes->get('api_token')?->customer_id, 403, 'This endpoint is available to customer accounts only.');
+
+        return $this->index($request);
+    }
+
+    public function mySite(Request $request, int $site): JsonResponse
+    {
+        abort_unless($request->attributes->get('api_token')?->customer_id, 403, 'This endpoint is available to customer accounts only.');
+
+        return $this->show($request, $site);
+    }
+
     private function accessibleSites(Request $request): Builder
     {
-        return match ($request->attributes->get('account_type')) {
-            'inspector' => Site::query()->whereHas('inspections', fn (Builder $query) => $query->where('inspector_id', $request->user()->id)),
-            'customer' => Site::query()->where('customer_id', $request->user()->id),
-            default => Site::query()->whereHas('customer', fn (Builder $query) => $query->where('admin_id', $request->attributes->get('admin_id'))),
-        };
+        $token = $request->attributes->get('api_token');
+        if ($token?->staff_id) {
+            return Site::query()->whereHas('inspections', fn (Builder $query) => $query->where('inspector_id', $token->staff_id));
+        }
+        if ($token?->customer_id) {
+            return Site::query()->where('customer_id', $token->customer_id);
+        }
+
+        return Site::query()->whereHas('customer', fn (Builder $query) => $query->where('admin_id', $request->attributes->get('admin_id')));
     }
 
     private function appendPresentationFields(Site $site): void

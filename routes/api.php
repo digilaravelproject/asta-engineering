@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CheckpointController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\InspectionController;
+use App\Http\Controllers\Api\MobileInspectionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PortalAuthController;
 use App\Http\Controllers\Api\PortalDashboardController;
@@ -22,6 +23,11 @@ Route::middleware('api.token')->group(function (): void {
     Route::post('auth/logout', [PortalAuthController::class, 'logout']);
     Route::get('me', [PortalAuthController::class, 'me']);
     Route::get('dashboard', PortalDashboardController::class);
+    Route::get('assigned-sites', [MobileInspectionController::class, 'index']);
+    Route::get('assigned-sites/{inspection}', [MobileInspectionController::class, 'show']);
+    Route::get('history', [MobileInspectionController::class, 'history']);
+    Route::get('my-sites', [AssignedSiteController::class, 'mySites']);
+    Route::get('my-sites/{site}', [AssignedSiteController::class, 'mySite']);
     Route::get('sites/assigned', [AssignedSiteController::class, 'index']);
     Route::get('sites/{site}', [AssignedSiteController::class, 'show']);
     Route::get('notifications', [NotificationController::class, 'index']);
@@ -57,6 +63,7 @@ Route::prefix('admin')->group(function (): void {
         Route::apiResource('checkpoints', CheckpointController::class);
 
         Route::get('customers/search', [CustomerController::class, 'search']);
+        Route::get('customers/{customer}/sites', [CustomerController::class, 'sites']);
         Route::apiResource('customers', CustomerController::class);
 
         Route::get('sites/search', [SiteController::class, 'search']);

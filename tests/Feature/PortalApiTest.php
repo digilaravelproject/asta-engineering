@@ -67,6 +67,12 @@ class PortalApiTest extends TestCase
         $this->withToken($inspectorToken)->getJson('/api/admin/customers')->assertOk()->assertJsonCount(2, 'data.data');
         $this->withToken($inspectorToken)->getJson('/api/admin/profile')->assertOk()
             ->assertJsonPath('data.role', 'inspector')->assertJsonPath('data.email', 'inspector@example.com');
+        $this->withToken($inspectorToken)->patchJson('/api/admin/profile', [
+            'name' => 'Inspector Updated', 'phone' => '+919000000044',
+        ])->assertOk()->assertJsonPath('data.name', 'Inspector Updated');
+        $this->withToken($inspectorToken)->patchJson('/api/admin/preferences', [
+            'dark_mode' => true,
+        ])->assertOk()->assertJsonPath('data.dark_mode', true);
         $this->withToken($inspectorToken)->getJson('/api/sites/assigned?q=Turbhe')->assertOk()
             ->assertJsonCount(1, 'data.data')->assertJsonPath('data.data.0.pending_inspections_count', 1);
         $this->withToken($inspectorToken)->getJson('/api/sites/'.$site->id)->assertOk()
@@ -105,7 +111,9 @@ class PortalApiTest extends TestCase
             ->assertJsonPath('data.counts.total_sites', 1)
             ->assertJsonPath('data.counts.total_equipment', 1)
             ->assertJsonPath('data.recent_reports.0.certificate_number', 'RPT-2026-881');
-        $this->withToken($userToken)->getJson('/api/assigned-sites')->assertForbidden();
+        $this->withToken($userToken)->getJson('/api/assigned-sites')->assertOk();
+        $this->withToken($adminLogin->json('data.token'))->getJson('/api/my-sites')->assertOk()
+            ->assertJsonCount(2, 'data.data');
 
         $this->withToken($adminLogin->json('data.token'))->getJson('/api/admin/customers/'.$customer->id.'/sites')->assertOk()
             ->assertJsonCount(1, 'data.data')->assertJsonPath('data.data.0.equipments.0.equipment_code', 'CPB-001');

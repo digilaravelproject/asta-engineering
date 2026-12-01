@@ -14,7 +14,7 @@ class MobileInspectionController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $this->validateFilters($request);
-        $query = $this->staffInspections($request)->whereIn('status', ['pending', 'in_progress']);
+        $query = $this->accessibleInspections($request)->whereIn('status', ['pending', 'in_progress']);
         $this->applyFilters($query, $validated);
 
         return response()->json([
@@ -26,7 +26,7 @@ class MobileInspectionController extends Controller
 
     public function show(Request $request, int $inspection): JsonResponse
     {
-        $record = $this->staffInspections($request)
+        $record = $this->accessibleInspections($request)
             ->with(['inspector', 'site.customer', 'site.state', 'equipment.certificates'])
             ->findOrFail($inspection);
 
@@ -36,7 +36,7 @@ class MobileInspectionController extends Controller
     public function history(Request $request): JsonResponse
     {
         $validated = $this->validateFilters($request, true);
-        $query = $this->staffInspections($request)->where('status', 'completed');
+        $query = $this->accessibleInspections($request)->where('status', 'completed');
         $this->applyFilters($query, $validated, 'completed_at');
 
         return response()->json([
@@ -46,11 +46,20 @@ class MobileInspectionController extends Controller
         ]);
     }
 
-    private function staffInspections(Request $request): Builder
+    private function accessibleInspections(Request $request): Builder
     {
-        abort_unless($request->attributes->get('api_token')?->staff_id, 403, 'This endpoint is available to staff accounts only.');
+        $token = $request->attributes->get('api_token');
+        $query = Inspection::query()->where('admin_id', $request->attributes->get('admin_id'));
 
-        return Inspection::query()->where('inspector_id', $request->attributes->get('api_token')->staff_id);
+        if ($token?->staff_id) {
+            return $query->where('inspector_id', $token->staff_id);
+        }
+
+        if ($token?->customer_id) {
+            return $query->whereHas('site', fn (Builder $site) => $site->where('customer_id', $token->customer_id));
+        }
+
+        return $query;
     }
 
     private function validateFilters(Request $request, bool $history = false): array

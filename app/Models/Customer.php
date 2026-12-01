@@ -9,6 +9,7 @@ class Customer extends Model
     protected $fillable = [
         'admin_id', 'company_name', 'contact_person_name', 'email', 'mobile_number',
         'password', 'gst_number', 'billing_address', 'pincode', 'logo_path', 'is_active',
+        'language', 'push_notifications', 'biometric_lock', 'dark_mode',
     ];
 
     protected $hidden = ['password'];
@@ -17,7 +18,13 @@ class Customer extends Model
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'is_active' => 'boolean'];
+        return [
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+            'push_notifications' => 'boolean',
+            'biometric_lock' => 'boolean',
+            'dark_mode' => 'boolean',
+        ];
     }
 
     public function admin()

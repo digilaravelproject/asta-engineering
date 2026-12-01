@@ -11,6 +11,7 @@ class Staff extends Model
     protected $fillable = [
         'admin_id', 'full_name', 'email', 'mobile_number', 'employee_id', 'certification', 'role',
         'password', 'profile_image_path', 'is_active',
+        'language', 'push_notifications', 'biometric_lock', 'dark_mode',
     ];
 
     protected $hidden = ['password'];
@@ -19,7 +20,13 @@ class Staff extends Model
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'is_active' => 'boolean'];
+        return [
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+            'push_notifications' => 'boolean',
+            'biometric_lock' => 'boolean',
+            'dark_mode' => 'boolean',
+        ];
     }
 
     public function admin()

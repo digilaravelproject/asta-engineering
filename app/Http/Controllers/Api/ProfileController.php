@@ -30,20 +30,32 @@ class ProfileController extends Controller
             $request->merge(['phone' => preg_replace('/[\s()\-]/', '', (string) $request->input('phone'))]);
         }
 
-        $account = $this->admin($request);
+        $account = $request->user();
+        $table = $account->getTable();
+        $nameColumn = $account instanceof User ? 'name' : ($account instanceof Staff ? 'full_name' : 'contact_person_name');
+        $phoneColumn = $account instanceof User ? 'phone' : 'mobile_number';
+        $imageColumn = $account instanceof Customer ? 'logo_path' : 'profile_image_path';
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:100'],
-            'email' => ['sometimes', 'required', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($account->id)],
-            'phone' => ['sometimes', 'required', 'string', 'regex:/^\+?[0-9]{8,15}$/', Rule::unique('users', 'phone')->ignore($account->id)],
+            'email' => ['sometimes', 'required', 'email:rfc', 'max:255', Rule::unique($table, 'email')->ignore($account->id)],
+            'phone' => ['sometimes', 'required', 'string', 'regex:/^\+?[0-9]{8,15}$/', Rule::unique($table, $phoneColumn)->ignore($account->id)],
             'profile_image' => ['sometimes', 'nullable', 'image', 'max:2048'],
         ]);
         $oldImage = null;
 
         if ($request->hasFile('profile_image')) {
-            $oldImage = $account->profile_image_path;
-            $validated['profile_image_path'] = $request->file('profile_image')->store('admin-profile-images', 'public');
+            $oldImage = $account->{$imageColumn};
+            $validated[$imageColumn] = $request->file('profile_image')->store('profile-images', 'public');
         }
         unset($validated['profile_image']);
+        if ($nameColumn !== 'name' && array_key_exists('name', $validated)) {
+            $validated[$nameColumn] = $validated['name'];
+            unset($validated['name']);
+        }
+        if ($phoneColumn !== 'phone' && array_key_exists('phone', $validated)) {
+            $validated[$phoneColumn] = $validated['phone'];
+            unset($validated['phone']);
+        }
         if (isset($validated['email'])) {
             $validated['email'] = Str::lower($validated['email']);
         }
@@ -62,7 +74,7 @@ class ProfileController extends Controller
 
     public function updatePreferences(Request $request): JsonResponse
     {
-        $account = $this->admin($request);
+        $account = $request->user();
         $validated = $request->validate([
             'push_notifications' => ['sometimes', 'boolean'],
             'biometric_lock' => ['sometimes', 'boolean'],
@@ -97,7 +109,7 @@ class ProfileController extends Controller
             'current_password' => ['required', 'string'],
             'password' => ['required', 'confirmed', 'different:current_password', Password::min(8)],
         ]);
-        $account = $this->admin($request);
+        $account = $request->user();
 
         if (! Hash::check($validated['current_password'], $account->password)) {
             throw ValidationException::withMessages([
@@ -111,7 +123,7 @@ class ProfileController extends Controller
 
         Mail::to($account->email)->send(new ActionMail(
             'Password Updated Successfully',
-            "Hello {$account->name},\n\nYour ASTA Engineering account password was updated successfully. If you did not make this change, contact support immediately.",
+            "Hello {$this->accountName($account)},\n\nYour ASTA Engineering account password was updated successfully. If you did not make this change, contact support immediately.",
         ));
 
         return response()->json([
@@ -135,29 +147,28 @@ class ProfileController extends Controller
             'profile_image_path' => $imagePath,
             'profile_image_url' => $imagePath ? Storage::disk('public')->url($imagePath) : null,
             'account' => $account,
-            'preferences' => $account instanceof User ? [
+            'preferences' => [
                 'language' => $account->language,
                 'push_notifications' => $account->push_notifications,
                 'biometric_lock' => $account->biometric_lock,
                 'dark_mode' => $account->dark_mode,
-            ] : null,
+            ],
         ];
     }
 
-    private function admin(Request $request): User
+    private function accountName(User|Staff|Customer $account): string
     {
-        $account = $request->user();
-        abort_unless($account instanceof User, 403, 'Only an admin account can perform this action.');
-
-        return $account;
+        return $account instanceof User
+            ? $account->name
+            : ($account instanceof Staff ? $account->full_name : $account->contact_person_name);
     }
 
-    private function preferencesData(User $user): array
+    private function preferencesData(User|Staff|Customer $account): array
     {
         return [
-            'push_notifications' => $user->push_notifications,
-            'biometric_lock' => $user->biometric_lock,
-            'dark_mode' => $user->dark_mode,
+            'push_notifications' => $account->push_notifications,
+            'biometric_lock' => $account->biometric_lock,
+            'dark_mode' => $account->dark_mode,
         ];
     }
 }

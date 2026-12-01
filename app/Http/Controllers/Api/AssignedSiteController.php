@@ -61,15 +61,11 @@ class AssignedSiteController extends Controller
 
     public function mySites(Request $request): JsonResponse
     {
-        abort_unless($request->attributes->get('api_token')?->customer_id, 403, 'This endpoint is available to customer accounts only.');
-
         return $this->index($request);
     }
 
     public function mySite(Request $request, int $site): JsonResponse
     {
-        abort_unless($request->attributes->get('api_token')?->customer_id, 403, 'This endpoint is available to customer accounts only.');
-
         return $this->show($request, $site);
     }
 

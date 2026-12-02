@@ -17,6 +17,38 @@ use Illuminate\Validation\Rule;
 
 class EquipmentController extends Controller
 {
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'site_id' => ['sometimes', 'integer'],
+            'customer_id' => ['sometimes', 'integer'],
+            'condition_status' => ['sometimes', Rule::in(['operational', 'maintenance', 'critical'])],
+            'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $query = $this->baseQuery($request)
+            ->when($validated['q'] ?? null, function (Builder $query, string $term): void {
+                $query->where(fn (Builder $query) => $query
+                    ->where('name', 'like', "%{$term}%")
+                    ->orWhere('equipment_code', 'like', "%{$term}%")
+                    ->orWhere('serial_number', 'like', "%{$term}%")
+                    ->orWhere('manufacturer', 'like', "%{$term}%"));
+            })
+            ->when($validated['site_id'] ?? null, fn (Builder $query, int $id) => $query->where('site_id', $id))
+            ->when($validated['customer_id'] ?? null, fn (Builder $query, int $id) => $query->whereHas('site', fn (Builder $site) => $site->where('customer_id', $id)))
+            ->when($validated['condition_status'] ?? null, fn (Builder $query, string $status) => $query->where('condition_status', $status))
+            ->when(isset($validated['status']), fn (Builder $query) => $query->where('is_active', $validated['status'] === 'active'))
+            ->with(['site.customer', 'lastInspection', 'nextInspection'])
+            ->latest();
+
+        return response()->json([
+            'success' => true,
+            'data' => $query->paginate($request->integer('per_page', 15)),
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $validated = $this->validateEquipment($request);
@@ -25,8 +57,11 @@ class EquipmentController extends Controller
 
         [$equipment, $certificate] = DB::transaction(function () use ($request, $validated): array {
             $equipment = Equipment::create($validated)->load('site.customer');
-            $number = $request->input('certificate_number') ?: 'ASTA-'.now()->format('Ym').'-'.str_pad((string) $equipment->id, 6, '0', STR_PAD_LEFT);
+            if (! $equipment->equipment_code) {
+                $equipment->update(['equipment_code' => 'AE-EQ-'.str_pad((string) $equipment->id, 4, '0', STR_PAD_LEFT)]);
+            }
             $issuedAt = $request->input('certificate_issued_at', now()->toDateString());
+            $number = $request->input('certificate_number') ?: 'ASTA-'.date('Ym', strtotime($issuedAt)).'-'.str_pad((string) $equipment->id, 6, '0', STR_PAD_LEFT);
             $path = CertificatePdfService::generate($equipment, $number, $issuedAt);
 
             $certificate = $equipment->certificates()->create([
@@ -83,12 +118,19 @@ class EquipmentController extends Controller
         }
         $record->update($validated);
 
+        $record->load('site.customer');
+        $recipient = $record->site->email ?: $record->site->customer->email;
+        Mail::to($recipient)->send(new ActionMail(
+            'Equipment Details Updated',
+            "Hello {$record->site->customer->contact_person_name},\n\nEquipment {$record->name} ({$record->equipment_code}) at {$record->site->site_name} was updated.",
+        ));
+
         AdminNotificationService::create(
             $request->attributes->get('admin_id'), 'equipment_updated', 'Equipment Updated',
             "Equipment {$record->name} was updated.", 'equipment', $record->id,
         );
 
-        return response()->json(['success' => true, 'message' => 'Equipment updated successfully.', 'data' => $record->fresh()->load(['site.customer', 'certificates'])]);
+        return response()->json(['success' => true, 'message' => 'Equipment updated successfully. Site owner email sent.', 'data' => $record->fresh()->load(['site.customer', 'certificates'])]);
     }
 
     public function destroy(Request $request, int $equipment): JsonResponse
@@ -129,16 +171,18 @@ class EquipmentController extends Controller
         return $request->validate([
             'site_id' => [$presence, 'integer', 'exists:sites,id'],
             'name' => [$presence, 'string', 'max:150'],
-            'short_name' => [$presence, 'string', 'max:50'],
+            'short_name' => ['sometimes', 'nullable', 'string', 'max:50'],
             'manufacturer' => [$presence, 'string', 'max:150'],
             'model' => [$presence, 'string', 'max:100'],
             'serial_number' => [$presence, 'string', 'max:100'],
-            'equipment_code' => [$presence, 'string', 'max:100', Rule::unique('equipments')->where('site_id', $siteId)->ignore($equipment?->id)],
-            'rated_capacity' => [$presence, 'string', 'max:100'],
-            'swl_capacity' => [$presence, 'string', 'max:100'],
+            'equipment_code' => ['sometimes', 'nullable', 'string', 'max:100', Rule::unique('equipments')->where('site_id', $siteId)->ignore($equipment?->id)],
+            'rated_capacity' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'swl_capacity' => ['sometimes', 'nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:2000'],
             'remarks' => ['nullable', 'string', 'max:2000'],
             'next_inspection_at' => ['nullable', 'date'],
+            'installed_at' => ['nullable', 'date'],
+            'condition_status' => ['sometimes', Rule::in(['operational', 'maintenance', 'critical'])],
             'is_active' => ['sometimes', 'boolean'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'certificate_number' => ['nullable', 'string', 'max:100'],

@@ -67,15 +67,21 @@ Route::prefix('admin')->group(function (): void {
         Route::apiResource('customers', CustomerController::class);
 
         Route::get('sites/search', [SiteController::class, 'search']);
+        Route::patch('sites/{site}/status', [SiteController::class, 'updateStatus']);
         Route::apiResource('sites', SiteController::class);
 
         Route::get('equipment/{equipment}/certificates', [EquipmentController::class, 'certificates']);
-        Route::apiResource('equipment', EquipmentController::class)->only(['store', 'show', 'update', 'destroy']);
+        Route::apiResource('equipment', EquipmentController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
 
         Route::get('staff/search', [StaffController::class, 'search']);
         Route::apiResource('staff', StaffController::class);
 
         Route::post('inspections/assign', [InspectionController::class, 'store']);
+        Route::get('equipment/{equipment}/inspection-history', [InspectionController::class, 'history']);
+        Route::get('inspections/{inspection}', [InspectionController::class, 'show']);
+        Route::patch('inspections/{inspection}/reschedule', [InspectionController::class, 'reschedule']);
+        Route::get('inspection-reports', [InspectionController::class, 'reports']);
+        Route::get('inspection-reports/{inspection}', [InspectionController::class, 'report']);
 
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::patch('notifications/read-all', [NotificationController::class, 'markAllRead']);

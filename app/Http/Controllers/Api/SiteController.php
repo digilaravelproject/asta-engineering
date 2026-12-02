@@ -114,6 +114,28 @@ class SiteController extends Controller
         return response()->json(['success' => true, 'message' => 'Site deleted successfully.']);
     }
 
+    public function updateStatus(Request $request, int $site): JsonResponse
+    {
+        $validated = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
+        $record = $this->baseQuery($request)->findOrFail($site);
+        $record->update(['is_active' => $validated['status'] === 'active']);
+
+        AdminNotificationService::create(
+            $request->attributes->get('admin_id'),
+            'site_status_updated',
+            'Site Status Updated',
+            "Site {$record->site_name} was marked {$validated['status']}.",
+            'site',
+            $record->id,
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => "Site marked {$validated['status']} successfully.",
+            'data' => $record->fresh()->load(['customer', 'state'])->loadCount('equipments'),
+        ]);
+    }
+
     private function baseQuery(Request $request): Builder
     {
         return Site::query()->whereHas('customer', fn (Builder $query) => $query->where('admin_id', $request->attributes->get('admin_id')));

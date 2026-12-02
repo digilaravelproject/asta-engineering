@@ -17,8 +17,12 @@ class SiteController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $request->validate(['per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
+        $validated = $request->validate([
+            'customer_id' => ['sometimes', 'integer'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
         $sites = $this->baseQuery($request)
+            ->when($validated['customer_id'] ?? null, fn (Builder $query, int $customerId) => $query->where('customer_id', $customerId))
             ->with(['customer', 'state', 'equipments'])
             ->withCount('equipments')
             ->latest()

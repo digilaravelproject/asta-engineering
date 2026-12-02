@@ -24,7 +24,7 @@ class InspectionReportPdfService
         Storage::disk('public')->put($checklistPath, $checklist);
         $documents[] = self::document('inspection_checklist', $checklistPath, $checklist);
 
-        if ($inspection->audit_type === 'PASSENGER_MATERIAL_HOIST') {
+        if (($template['documentCode'] ?? null) === 'ASLE-CHK-MH-02') {
             $certificate = self::formElevenPdf($inspection, $template, $submission, $reportNumber);
             $certificatePath = $folder.'/'.$base.'_form-11-certificate.pdf';
             Storage::disk('public')->put($certificatePath, $certificate);

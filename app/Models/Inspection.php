@@ -10,10 +10,11 @@ class Inspection extends Model
         'admin_id', 'inspection_number', 'inspector_id', 'site_id', 'equipment_id',
         'audit_type', 'scheduled_at', 'started_at', 'status', 'condition_status', 'completed_at',
         'notes', 'inspection_data', 'observations', 'compliance_status', 'report_number', 'report_path',
-        'report_size', 'documents', 'reschedule_reason', 'reschedule_remarks', 'rescheduled_at',
+        'report_size', 'documents', 'qr_token', 'qr_code_path',
+        'reschedule_reason', 'reschedule_remarks', 'rescheduled_at',
     ];
 
-    protected $appends = ['report_url', 'document_files'];
+    protected $appends = ['report_url', 'document_files', 'qr_code_link', 'qr_verification_link'];
 
     protected function casts(): array
     {
@@ -60,5 +61,15 @@ class Inspection extends Model
 
             return $document;
         }, $this->documents ?? []);
+    }
+
+    public function getQrCodeLinkAttribute(): ?string
+    {
+        return $this->qr_code_path ? asset('storage/'.$this->qr_code_path) : null;
+    }
+
+    public function getQrVerificationLinkAttribute(): ?string
+    {
+        return $this->qr_token ? url('/api/inspection-verification/'.$this->qr_token) : null;
     }
 }

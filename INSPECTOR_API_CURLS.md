@@ -25,7 +25,7 @@ curl --location '{{base_url_live}}/api/admin/inspections/assign' \
   --header 'Content-Type: application/json' \
   --header 'Authorization: Bearer {{token}}' \
   --data '{
-    "audit_type": "TOWER_CRANE_LUFFING_CRANE",
+    "audit_type": "1",
     "customer_id": 6,
     "site_id": 5,
     "equipment_id": 2,
@@ -37,9 +37,9 @@ curl --location '{{base_url_live}}/api/admin/inspections/assign' \
 
 Allowed IDs:
 
-- `TOWER_CRANE_LUFFING_CRANE`
-- `PASSENGER_MATERIAL_HOIST`
-- `ROPE_SUSPENDED_PLATFORM_CRADLES`
+- `1` - Tower Crane / Luffing Crane
+- `2` - Passenger / Material Hoist
+- `3` - Rope Suspended Platform / Cradles
 
 ## 3. Today's visit count (inspector)
 
@@ -182,7 +182,7 @@ curl --location '{{base_url_live}}/api/inspections/{{inspection_id}}/complete' \
 ```
 
 The completion response includes `document_files`. Every equipment type gets an
-inspection checklist. `PASSENGER_MATERIAL_HOIST` also gets a separate
+inspection checklist. Audit type `2` (Passenger / Material Hoist) also gets a separate
 `form_11_certificate`.
 
 ## 8. Completed field inspections

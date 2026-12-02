@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Inspection;
 use App\Services\AuditTemplateService;
+use App\Services\InspectionQrCodeService;
 use App\Services\InspectionReportPdfService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -73,7 +74,7 @@ class MobileInspectionController extends Controller
         ]]);
     }
 
-    public function complete(Request $request, int $inspection, AuditTemplateService $templates): JsonResponse
+    public function complete(Request $request, int $inspection, AuditTemplateService $templates, InspectionQrCodeService $qrCodes): JsonResponse
     {
         $validated = $request->validate([
             'inspection_data' => ['required', 'array'],
@@ -109,11 +110,14 @@ class MobileInspectionController extends Controller
 
         $reportNumber = 'AE-RPT-'.now()->format('Y').'-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT);
         $report = InspectionReportPdfService::generate($record, $reportNumber);
+        $qrCode = $qrCodes->generate($record);
         $record->fill([
             'report_number' => $reportNumber,
             'report_path' => $report['path'],
             'report_size' => $report['size'],
             'documents' => $report['documents'],
+            'qr_token' => $qrCode['token'],
+            'qr_code_path' => $qrCode['path'],
         ])->save();
         $record->equipment?->update(['condition_status' => $condition, 'next_inspection_at' => null]);
 

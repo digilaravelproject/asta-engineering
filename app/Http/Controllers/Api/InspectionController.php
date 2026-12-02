@@ -10,6 +10,7 @@ use App\Models\Inspection;
 use App\Models\Site;
 use App\Models\Staff;
 use App\Services\AuditTemplateService;
+use App\Services\InspectionQrCodeService;
 use App\Services\InspectionReportPdfService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -158,7 +159,7 @@ class InspectionController extends Controller
         return response()->json(['success' => true, 'data' => $record]);
     }
 
-    public function updateStatus(Request $request, int $inspection): JsonResponse
+    public function updateStatus(Request $request, int $inspection, InspectionQrCodeService $qrCodes): JsonResponse
     {
         $validated = $request->validate([
             'status' => ['required', Rule::in(['in_progress', 'completed'])],
@@ -191,11 +192,14 @@ class InspectionController extends Controller
         if ($validated['status'] === 'completed' && ! $record->report_path) {
             $reportNumber = 'AE-RPT-'.now()->format('Y').'-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT);
             $report = InspectionReportPdfService::generate($record->fresh(), $reportNumber);
+            $qrCode = $qrCodes->generate($record);
             $record->update([
                 'report_number' => $reportNumber,
                 'report_path' => $report['path'],
                 'report_size' => $report['size'],
                 'documents' => $report['documents'],
+                'qr_token' => $qrCode['token'],
+                'qr_code_path' => $qrCode['path'],
             ]);
             $record->equipment?->update(['condition_status' => $validated['condition_status'], 'next_inspection_at' => null]);
         }

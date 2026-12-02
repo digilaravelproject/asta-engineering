@@ -29,7 +29,7 @@ class AdminEquipmentInspectionApiTest extends TestCase
         $staff = new Staff(['full_name' => 'A K Sharma']);
         $inspection = new Inspection([
             'inspection_number' => 'AE-INSP-0099',
-            'audit_type' => 'PASSENGER_MATERIAL_HOIST',
+            'audit_type' => '2',
             'completed_at' => now(),
             'inspection_data' => ['identification_fields' => [], 'checkpoints' => [], 'result' => 'FIT_FOR_USE'],
         ]);
@@ -88,7 +88,7 @@ class AdminEquipmentInspectionApiTest extends TestCase
         ])->assertCreated();
 
         $assignment = $this->withToken($token)->postJson('/api/admin/inspections/assign', [
-            'audit_type' => 'TOWER_CRANE_LUFFING_CRANE', 'customer_id' => $customer->json('data.id'),
+            'audit_type' => '1', 'customer_id' => $customer->json('data.id'),
             'site_id' => $site->json('data.id'), 'equipment_id' => $equipmentId,
             'inspector_id' => $staff->json('data.id'), 'scheduled_at' => now()->addDays(2)->toDateTimeString(),
             'notes' => 'Annual inspection',
@@ -108,10 +108,15 @@ class AdminEquipmentInspectionApiTest extends TestCase
             'status' => 'completed', 'condition_status' => 'operational',
             'observations' => 'All safety parameters passed.', 'compliance_status' => 'approved',
         ])->assertOk()->assertJsonPath('data.report_number', 'AE-RPT-'.now()->format('Y').'-0001')
-            ->assertJsonPath('data.report_url', fn (string $url) => str_ends_with($url, '.pdf'));
+            ->assertJsonPath('data.report_url', fn (string $url) => str_ends_with($url, '.pdf'))
+            ->assertJsonPath('data.qr_code_link', fn (string $url) => str_ends_with($url, '.png'))
+            ->assertJsonPath('data.qr_verification_link', fn (string $url) => str_contains($url, '/api/inspection-verification/'));
 
         $inspection = Inspection::findOrFail($inspectionId);
         Storage::disk('public')->assertExists($inspection->report_path);
+        Storage::disk('public')->assertExists($inspection->qr_code_path);
+        $this->assertNotNull($inspection->qr_token);
+        $this->assertSame('89504e47', bin2hex(substr(Storage::disk('public')->get($inspection->qr_code_path), 0, 4)));
         $this->withToken($token)->getJson('/api/admin/inspection-reports')->assertOk()
             ->assertJsonPath('data.data.0.report_url', $inspection->report_url);
         $this->withToken($token)->getJson('/api/admin/inspection-reports/'.$inspectionId)->assertOk()

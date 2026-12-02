@@ -5,8 +5,10 @@ use App\Http\Controllers\Api\AuditTemplateController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckpointController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CustomerEquipmentController;
 use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\InspectionController;
+use App\Http\Controllers\Api\InspectionVerificationController;
 use App\Http\Controllers\Api\MobileInspectionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PortalAuthController;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [PortalAuthController::class, 'login']);
 Route::get('states', [StateController::class, 'index']);
+Route::get('inspection-verification/{token}', InspectionVerificationController::class);
 
 Route::middleware('api.token')->group(function (): void {
     Route::post('auth/logout', [PortalAuthController::class, 'logout']);
@@ -42,6 +45,12 @@ Route::middleware('api.token')->group(function (): void {
     Route::get('notifications/{notification}', [NotificationController::class, 'show']);
     Route::patch('notifications/{notification}/read', [NotificationController::class, 'markRead']);
     Route::patch('inspections/{inspection}/status', [InspectionController::class, 'updateStatus']);
+    Route::prefix('customer')->group(function (): void {
+        Route::get('equipment', [CustomerEquipmentController::class, 'index']);
+        Route::get('equipment/{equipment}', [CustomerEquipmentController::class, 'show']);
+        Route::get('equipment/{equipment}/reports', [CustomerEquipmentController::class, 'reports']);
+        Route::get('reports/{report}', [CustomerEquipmentController::class, 'report']);
+    });
 });
 
 Route::prefix('admin')->group(function (): void {

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inspection;
+use App\Services\AuditTemplateService;
+use App\Services\InspectionReportPdfService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,6 +13,19 @@ use Illuminate\Validation\Rule;
 
 class MobileInspectionController extends Controller
 {
+    public function todayCount(Request $request): JsonResponse
+    {
+        $count = $this->accessibleInspections($request)
+            ->whereIn('status', ['pending', 'in_progress'])
+            ->whereDate('scheduled_at', today())
+            ->count();
+
+        return response()->json(['success' => true, 'data' => [
+            'date' => today()->toDateString(),
+            'todays_visit_count' => $count,
+        ]]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $validated = $this->validateFilters($request);
@@ -31,6 +46,78 @@ class MobileInspectionController extends Controller
             ->findOrFail($inspection);
 
         return response()->json(['success' => true, 'data' => $record]);
+    }
+
+    public function start(Request $request, int $inspection, AuditTemplateService $templates): JsonResponse
+    {
+        $request->validate(['inspection_data' => ['sometimes', 'array']]);
+        abort_if($request->attributes->get('account_type') === 'customer', 403, 'Customers cannot start inspections.');
+        $record = $this->accessibleInspections($request)
+            ->whereIn('status', ['pending', 'in_progress'])
+            ->with(['inspector', 'site.customer', 'site.state', 'equipment'])
+            ->findOrFail($inspection);
+        $template = $templates->findOrFail($record->audit_type);
+        $data = $request->input('inspection_data', $record->inspection_data ?? []);
+        if ($request->has('inspection_data')) {
+            $data = $templates->validateSubmission($record->audit_type, $data);
+        }
+        $record->update([
+            'status' => 'in_progress',
+            'started_at' => $record->started_at ?? now(),
+            'inspection_data' => $data,
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Inspection started.', 'data' => [
+            'inspection' => $record->fresh()->load(['inspector', 'site.customer', 'site.state', 'equipment']),
+            'template' => $template,
+        ]]);
+    }
+
+    public function complete(Request $request, int $inspection, AuditTemplateService $templates): JsonResponse
+    {
+        $validated = $request->validate([
+            'inspection_data' => ['required', 'array'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'observations' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'condition_status' => ['sometimes', Rule::in(['operational', 'maintenance', 'critical'])],
+            'compliance_status' => ['sometimes', Rule::in(['compliant', 'approved', 'conditional', 'non_compliant'])],
+        ]);
+        abort_if($request->attributes->get('account_type') === 'customer', 403, 'Customers cannot complete inspections.');
+        $record = $this->accessibleInspections($request)->whereIn('status', ['pending', 'in_progress'])->findOrFail($inspection);
+        $submission = $templates->validateSubmission($record->audit_type, $validated['inspection_data']);
+        $result = $submission['result'] ?? null;
+        $condition = $validated['condition_status'] ?? match ($result) {
+            'UNFIT_FOR_USE' => 'critical',
+            'NEED_REPAIRS' => 'maintenance',
+            default => 'operational',
+        };
+        $compliance = $validated['compliance_status'] ?? match ($result) {
+            'UNFIT_FOR_USE' => 'non_compliant',
+            'NEED_REPAIRS' => 'conditional',
+            default => 'approved',
+        };
+        $record->fill([
+            'status' => 'completed',
+            'started_at' => $record->started_at ?? now(),
+            'completed_at' => now(),
+            'inspection_data' => $submission,
+            'notes' => $validated['notes'] ?? $record->notes,
+            'observations' => $validated['observations'] ?? ($submission['additional_info']['3.30'] ?? $submission['additional_info']['3.37'] ?? 'Inspection completed.'),
+            'condition_status' => $condition,
+            'compliance_status' => $compliance,
+        ]);
+
+        $reportNumber = 'AE-RPT-'.now()->format('Y').'-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT);
+        $report = InspectionReportPdfService::generate($record, $reportNumber);
+        $record->fill([
+            'report_number' => $reportNumber,
+            'report_path' => $report['path'],
+            'report_size' => $report['size'],
+            'documents' => $report['documents'],
+        ])->save();
+        $record->equipment?->update(['condition_status' => $condition, 'next_inspection_at' => null]);
+
+        return response()->json(['success' => true, 'message' => 'Inspection completed and documents generated.', 'data' => $record->fresh()->load(['inspector', 'site.customer', 'equipment'])]);
     }
 
     public function history(Request $request): JsonResponse

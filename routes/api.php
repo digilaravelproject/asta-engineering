@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AssignedSiteController;
+use App\Http\Controllers\Api\AuditTemplateController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckpointController;
 use App\Http\Controllers\Api\CustomerController;
@@ -23,6 +24,12 @@ Route::middleware('api.token')->group(function (): void {
     Route::post('auth/logout', [PortalAuthController::class, 'logout']);
     Route::get('me', [PortalAuthController::class, 'me']);
     Route::get('dashboard', PortalDashboardController::class);
+    Route::get('equipment-audit-types', AuditTemplateController::class);
+    Route::get('inspections/today-count', [MobileInspectionController::class, 'todayCount']);
+    Route::get('inspections/assigned', [MobileInspectionController::class, 'index']);
+    Route::get('inspections/completed', [MobileInspectionController::class, 'history']);
+    Route::post('inspections/{inspection}/start', [MobileInspectionController::class, 'start']);
+    Route::post('inspections/{inspection}/complete', [MobileInspectionController::class, 'complete']);
     Route::get('assigned-sites', [MobileInspectionController::class, 'index']);
     Route::get('assigned-sites/{inspection}', [MobileInspectionController::class, 'show']);
     Route::get('history', [MobileInspectionController::class, 'history']);

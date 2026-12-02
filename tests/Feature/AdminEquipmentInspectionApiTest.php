@@ -3,8 +3,13 @@
 namespace Tests\Feature;
 
 use App\Mail\ActionMail;
+use App\Models\Customer;
+use App\Models\Equipment;
 use App\Models\Inspection;
+use App\Models\Site;
+use App\Models\Staff;
 use App\Models\State;
+use App\Services\InspectionReportPdfService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +18,33 @@ use Tests\TestCase;
 class AdminEquipmentInspectionApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_passenger_hoist_completion_generates_checklist_and_form_eleven(): void
+    {
+        Storage::fake('public');
+        $customer = new Customer(['company_name' => 'Glomach Pvt Ltd']);
+        $site = new Site(['site_name' => 'Tower 6', 'full_address' => 'Godrej City, Panvel']);
+        $site->setRelation('customer', $customer);
+        $equipment = new Equipment(['name' => 'Passenger Cum Material Hoist']);
+        $staff = new Staff(['full_name' => 'A K Sharma']);
+        $inspection = new Inspection([
+            'inspection_number' => 'AE-INSP-0099',
+            'audit_type' => 'PASSENGER_MATERIAL_HOIST',
+            'completed_at' => now(),
+            'inspection_data' => ['identification_fields' => [], 'checkpoints' => [], 'result' => 'FIT_FOR_USE'],
+        ]);
+        $inspection->setRelation('site', $site);
+        $inspection->setRelation('equipment', $equipment);
+        $inspection->setRelation('inspector', $staff);
+
+        $report = InspectionReportPdfService::generate($inspection, 'AE-RPT-2026-0099');
+
+        $this->assertCount(2, $report['documents']);
+        $this->assertSame('inspection_checklist', $report['documents'][0]['type']);
+        $this->assertSame('form_11_certificate', $report['documents'][1]['type']);
+        Storage::disk('public')->assertExists($report['documents'][0]['path']);
+        Storage::disk('public')->assertExists($report['documents'][1]['path']);
+    }
 
     public function test_complete_admin_equipment_inspection_and_report_flow(): void
     {
@@ -56,7 +88,7 @@ class AdminEquipmentInspectionApiTest extends TestCase
         ])->assertCreated();
 
         $assignment = $this->withToken($token)->postJson('/api/admin/inspections/assign', [
-            'audit_type' => 'Tower Crane / Luffing Crane', 'customer_id' => $customer->json('data.id'),
+            'audit_type' => 'TOWER_CRANE_LUFFING_CRANE', 'customer_id' => $customer->json('data.id'),
             'site_id' => $site->json('data.id'), 'equipment_id' => $equipmentId,
             'inspector_id' => $staff->json('data.id'), 'scheduled_at' => now()->addDays(2)->toDateTimeString(),
             'notes' => 'Annual inspection',

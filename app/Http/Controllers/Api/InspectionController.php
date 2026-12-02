@@ -9,6 +9,7 @@ use App\Models\Equipment;
 use App\Models\Inspection;
 use App\Models\Site;
 use App\Models\Staff;
+use App\Services\AuditTemplateService;
 use App\Services\InspectionReportPdfService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ use Illuminate\Validation\Rule;
 
 class InspectionController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AuditTemplateService $templates): JsonResponse
     {
         $adminId = (int) $request->attributes->get('admin_id');
         $validated = $request->validate([
@@ -27,7 +28,7 @@ class InspectionController extends Controller
             'site_id' => ['required', 'integer', 'exists:sites,id'],
             'equipment_id' => ['nullable', 'integer', 'exists:equipments,id'],
             'customer_id' => ['sometimes', 'integer', 'exists:customers,id'],
-            'audit_type' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'audit_type' => ['required', 'string', Rule::in($templates->ids())],
             'scheduled_at' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -165,6 +166,7 @@ class InspectionController extends Controller
             'condition_status' => ['sometimes', Rule::in(['operational', 'maintenance', 'critical'])],
             'observations' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'compliance_status' => ['sometimes', 'nullable', Rule::in(['compliant', 'approved', 'conditional', 'non_compliant'])],
+            'inspection_data' => ['sometimes', 'array'],
         ]);
         abort_if($request->attributes->get('account_type') === 'customer', 403, 'Customers cannot update inspection status.');
         $record = Inspection::where('admin_id', $request->attributes->get('admin_id'))
@@ -173,6 +175,12 @@ class InspectionController extends Controller
                 fn (Builder $query, int $staffId) => $query->where('inspector_id', $staffId),
             )
             ->findOrFail($inspection);
+        if (isset($validated['inspection_data'])) {
+            $validated['inspection_data'] = app(AuditTemplateService::class)->validateSubmission(
+                $record->audit_type,
+                $validated['inspection_data'],
+            );
+        }
         if ($validated['status'] === 'completed') {
             $validated['condition_status'] ??= 'operational';
             $validated['observations'] ??= $validated['notes'] ?? 'Inspection completed.';
@@ -183,7 +191,12 @@ class InspectionController extends Controller
         if ($validated['status'] === 'completed' && ! $record->report_path) {
             $reportNumber = 'AE-RPT-'.now()->format('Y').'-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT);
             $report = InspectionReportPdfService::generate($record->fresh(), $reportNumber);
-            $record->update(['report_number' => $reportNumber, 'report_path' => $report['path'], 'report_size' => $report['size']]);
+            $record->update([
+                'report_number' => $reportNumber,
+                'report_path' => $report['path'],
+                'report_size' => $report['size'],
+                'documents' => $report['documents'],
+            ]);
             $record->equipment?->update(['condition_status' => $validated['condition_status'], 'next_inspection_at' => null]);
         }
 

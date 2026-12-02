@@ -1,0 +1,1928 @@
+{
+  "templates": [
+    {
+      "id": "1",
+      "name": "Tower Crane / Luffing Crane",
+      "subtitle": "Inspection Checklist for Tower Crane / Luffing Crane",
+      "documentCode": "ASLE-CHK-TC-01",
+      "icon": "precision_manufacturing",
+      "identificationFields": [
+        {
+          "code": "1.1",
+          "label": "Name of Manufacturer",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Name of Manufacturer",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.2",
+          "label": "Sr. No",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Sr. No",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.3",
+          "label": "Model No",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Model No",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.4",
+          "label": "Crane type",
+          "type": "select",
+          "inputType": "text",
+          "hint": null,
+          "options": [
+            "Self erecting",
+            "Luffing",
+            "Stationery"
+          ],
+          "isRequired": false
+        },
+        {
+          "code": "1.5",
+          "label": "Tip Load Capacity",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Tip Load Capacity",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.6",
+          "label": "Hoist Rope Dia",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Hoist Rope Dia",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.7",
+          "label": "Trolley Rope Dia",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Trolley Rope Dia",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.8",
+          "label": "Maximum Capacity",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Maximum Capacity",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.9",
+          "label": "Support Level",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Support Level",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.10",
+          "label": "Present Height",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Present Height",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.11",
+          "label": "Number of Mast (Base & Other)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Number of Mast (Base & Other)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.12",
+          "label": "Mast Size",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Mast Size",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.13",
+          "label": "Location Tower Name",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Location Tower Name",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.14",
+          "label": "Boom Length",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Boom Length",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "2.1",
+          "label": "Manufacturing Date / Date of 1st Use at Site",
+          "type": "date",
+          "inputType": "date",
+          "hint": "Select Manufacturing Date / Date of 1st Use at Site",
+          "options": null,
+          "isRequired": false
+        }
+      ],
+      "checkpoints": [
+        {
+          "code": "3.1",
+          "title": "Earthing",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.2",
+          "title": "Input Supply Vol/Amps",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.3",
+          "title": "Cable Joints and Connections",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.4",
+          "title": "Foundation (Enclosure)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.5",
+          "title": "Mast Joint",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.6",
+          "title": "Mast Joint Pins",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.7",
+          "title": "Wall Ties (Standard/Modified)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.8",
+          "title": "Total Protection system Functioning",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.9",
+          "title": "Function of master Controller",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.10",
+          "title": "Functioning Anemometer",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.11",
+          "title": "Functioning of Aviation Lamps",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.12",
+          "title": "Lightning Arrestor Fitted Working",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.13",
+          "title": "Over Load Alarm",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.14",
+          "title": "Trolley Rope & Pulley condition",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.15",
+          "title": "Trolley Braking",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.16",
+          "title": "Trolley Limit",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.17",
+          "title": "Slewing Braking",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.18",
+          "title": "Slewing limit Switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.19",
+          "title": "Lubrication of Slewing gear",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.20",
+          "title": "Hoist Rope Condition",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.21",
+          "title": "Hoist Rope Drum",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.22",
+          "title": "Hoist Limit Switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.23",
+          "title": "Load Limit Switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.24",
+          "title": "Luffing Jib Limit Switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.25",
+          "title": "Hook Latch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.26",
+          "title": "Overall Condition Of Cabin",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.27",
+          "title": "Safety Railing on Counter Jib",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.28",
+          "title": "Anti Collision Devise",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.29",
+          "title": "Operator Trained & Certified",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        }
+      ],
+      "tests": [
+        {
+          "code": "test_selection",
+          "title": "Test",
+          "type": "radio",
+          "inputType": null,
+          "isRequired": false,
+          "options": [
+            {
+              "id": "visual",
+              "label": "Visual Test",
+              "fields": []
+            },
+            {
+              "id": "load_test",
+              "label": "Load Test",
+              "fields": [
+                {
+                  "code": "radius_distance_m",
+                  "id": "radius_distance_m",
+                  "label": "Radius / Distance (M)",
+                  "type": "number",
+                  "inputType": "number",
+                  "hint": "Enter Radius / Distance (M)",
+                  "unit": "M",
+                  "options": null,
+                  "isRequired": false
+                },
+                {
+                  "code": "load_test_weight_kg",
+                  "id": "load_test_weight_kg",
+                  "label": "Load Test Weight (kg)",
+                  "type": "number",
+                  "inputType": "number",
+                  "hint": "Enter Load Test Weight (kg)",
+                  "unit": "kg",
+                  "options": null,
+                  "isRequired": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "additionalInfo": [],
+      "signatures": [
+        {
+          "id": "customer",
+          "title": "1. Customer / Site Witness Endorsement",
+          "signerRole": "Customer Representative",
+          "signerNameHint": "Enter witness / client full name",
+          "signerDesignationHint": "Enter official designation & department",
+          "signerPhoneHint": "Enter 10-digit mobile number",
+          "signatureLabel": "Customer Digital Signature",
+          "isRequired": false,
+          "isVisible": true
+        },
+        {
+          "id": "inspector",
+          "title": "2. Inspection Officer / Auditor Certification",
+          "signerRole": "Inspection Officer (Lead Auditor)",
+          "signerNameHint": "Enter certified inspector full name",
+          "signerDesignationHint": "Enter auditor ID & credentials",
+          "signerPhoneHint": "GPS Locked \u2022 ISO 9001 Compliance",
+          "signatureLabel": "Inspector / Auditor Digital Signature",
+          "isRequired": false,
+          "isVisible": true
+        }
+      ],
+      "result": {
+        "code": "result",
+        "title": "Overall Inspection Result",
+        "type": "radio",
+        "inputType": null,
+        "isRequired": false,
+        "options": [
+          {
+            "id": "FIT_FOR_USE",
+            "label": "Fit for use"
+          },
+          {
+            "id": "NEED_REPAIRS",
+            "label": "Need repairs"
+          },
+          {
+            "id": "UNFIT_FOR_USE",
+            "label": "Unfit for use"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "name": "Passenger / Material Hoist",
+      "subtitle": "Inspection and Safety Audit Checklist for Passenger / Material Hoist",
+      "documentCode": "ASLE-CHK-MH-02",
+      "icon": "elevator",
+      "identificationFields": [
+        {
+          "code": "1.1",
+          "label": "Name of Manufacturer",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Name of Manufacturer",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.2",
+          "label": "Hoist Sr. No",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Hoist Sr. No",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.3",
+          "label": "Hoist Model No",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Hoist Model No",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.4",
+          "label": "Safety Lock/Device Sr. No. & Expiry Date",
+          "type": "date",
+          "inputType": "date",
+          "hint": "Select Safety Lock/Device Sr. No. & Expiry Date",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.5",
+          "label": "Motor Capacity (KW)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Motor Capacity (KW)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.6",
+          "label": "Maximum Load Capacity",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Maximum Load Capacity",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.7",
+          "label": "Cage Size",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Cage Size",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.8",
+          "label": "Installed at",
+          "type": "select",
+          "inputType": "text",
+          "hint": null,
+          "options": [
+            "Ground",
+            "Podium"
+          ],
+          "isRequired": false
+        },
+        {
+          "code": "1.9",
+          "label": "Hoist Present Working Height",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Hoist Present Working Height",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.10",
+          "label": "Travel Speed (m/min)",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Travel Speed (m/min)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.11",
+          "label": "Location",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Location",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.12",
+          "label": "SWL / WLL Approved",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter SWL / WLL Approved",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "2.1",
+          "label": "Manufacturing Date / Date of 1st Use at Site",
+          "type": "date",
+          "inputType": "date",
+          "hint": "Select Manufacturing Date / Date of 1st Use at Site",
+          "options": null,
+          "isRequired": false
+        }
+      ],
+      "checkpoints": [
+        {
+          "code": "3.1",
+          "title": "Earthing",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.2",
+          "title": "Base Enclosure (Must)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.3",
+          "title": "Landing Gate",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.4",
+          "title": "Cage Gate",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.5",
+          "title": "Interlocks of landing Gate",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.6",
+          "title": "Interlocks of Cage Gate",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.7",
+          "title": "Cage/Platform Buffers",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.8",
+          "title": "Suspension Rope/Chain & Attachment",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.9",
+          "title": "Safety Gear (Preventing fall of)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.10",
+          "title": "Brake",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.11",
+          "title": "Working of Spur Gearing (Gear Box)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.12",
+          "title": "Other Electrical Equipment",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.13",
+          "title": "Any Oil Leakage from Gearbox",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.14",
+          "title": "Cable Trolley Functioning",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.15",
+          "title": "Motor with Gear box function",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.16",
+          "title": "Rack Condition",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.17",
+          "title": "Pinion Condition",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.18",
+          "title": "Cable Arm Fitting",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.19",
+          "title": "Motor Mounting & Fittings",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.20",
+          "title": "Lubrication of masts & Racks",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.21",
+          "title": "Wall Ties",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.22",
+          "title": "Frames Jointing bolts & pin",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.23",
+          "title": "Cable connection",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.24",
+          "title": "Main switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.25",
+          "title": "Emergency switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.26",
+          "title": "Final Limit Switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.27",
+          "title": "Upper Limit Switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.28",
+          "title": "Lower Limit switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.29",
+          "title": "Door limit switch (Entry)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.30",
+          "title": "Door limit switch (Exit)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.31",
+          "title": "Micro limit switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.32",
+          "title": "Load Indicator",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.33",
+          "title": "Overload Alarm",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.34",
+          "title": "ELCB",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.35",
+          "title": "Drop Test with [ ] Load   [ ] no load",
+          "type": "drop_test",
+          "inputType": "drop_test",
+          "options": [
+            "Load",
+            "no load"
+          ],
+          "isRequired": false,
+          "unit": "kg",
+          "inputHint": "Drop test load in kg"
+        },
+        {
+          "code": "3.36",
+          "title": "Drop Test Report",
+          "type": "text",
+          "inputType": "text",
+          "options": [],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": "Drop test report reference / certificate no."
+        }
+      ],
+      "tests": [],
+      "additionalInfo": [
+        {
+          "code": "3.37",
+          "label": "Any Other Important information not covered in check list:",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter any additional site observations or notes...",
+          "unit": null,
+          "options": null,
+          "isRequired": false
+        }
+      ],
+      "signatures": [
+        {
+          "id": "customer",
+          "title": "1. Customer / Site Witness Endorsement",
+          "signerRole": "Customer Representative",
+          "signerNameHint": "Enter witness / client full name",
+          "signerDesignationHint": "Enter official designation & department",
+          "signerPhoneHint": "Enter 10-digit mobile number",
+          "signatureLabel": "Customer Digital Signature",
+          "isRequired": false,
+          "isVisible": true
+        },
+        {
+          "id": "inspector",
+          "title": "2. Inspection Officer / Auditor Certification",
+          "signerRole": "Inspection Officer (Lead Auditor)",
+          "signerNameHint": "Enter certified inspector full name",
+          "signerDesignationHint": "Enter auditor ID & credentials",
+          "signerPhoneHint": "GPS Locked \u2022 ISO 9001 Compliance",
+          "signatureLabel": "Inspector / Auditor Digital Signature",
+          "isRequired": false,
+          "isVisible": true
+        }
+      ],
+      "result": {
+        "code": "result",
+        "title": "Overall Inspection Result",
+        "type": "radio",
+        "inputType": null,
+        "isRequired": false,
+        "options": [
+          {
+            "id": "FIT_FOR_USE",
+            "label": "Fit for use"
+          },
+          {
+            "id": "NEED_REPAIRS",
+            "label": "Need repairs"
+          },
+          {
+            "id": "UNFIT_FOR_USE",
+            "label": "Unfit for use"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "name": "Rope Suspended Platform (SRP) / Cradles",
+      "subtitle": "Inspection and Safety Audit Checklist for Rope Suspended Platform / Cradles",
+      "documentCode": "ASLE-CHK-SRP-03",
+      "icon": "handyman",
+      "identificationFields": [
+        {
+          "code": "1.1",
+          "label": "Name of Manufacturing",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Name of Manufacturing",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.2",
+          "label": "SRP Sr. No.",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter SRP Sr. No.",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.3",
+          "label": "SRP type",
+          "type": "select",
+          "inputType": "text",
+          "hint": null,
+          "options": [
+            "SRP",
+            "Cradle"
+          ],
+          "isRequired": false
+        },
+        {
+          "code": "1.4",
+          "label": "Model No",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Model No",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.5",
+          "label": "Location / Tower Name",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Location / Tower Name",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.6",
+          "label": "Motor Capacity (Qty x kW)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Motor Capacity (Qty x kW)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.7",
+          "label": "Present Height",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Present Height",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.8",
+          "label": "Hoist Motor Sr. No (L)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Left hoist motor serial",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.9",
+          "label": "Safety Lock Sr. No. (L)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Left safety lock serial",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.10",
+          "label": "Hoist Motor Sr. No (R)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Right hoist motor serial",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.11",
+          "label": "Safety Lock Sr. No (R)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Right safety lock serial",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.12",
+          "label": "WireRope Dia (Working rope)",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter WireRope Dia (Working rope)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.13",
+          "label": "Wirerope Dia (Safety rope)",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Wirerope Dia (Safety rope)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.14",
+          "label": "Travelling Speed (m/min)",
+          "type": "text",
+          "inputType": "number",
+          "hint": "Enter Travelling Speed (m/min)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "1.15",
+          "label": "Platform Size (L x B)",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter Platform Size (L x B)",
+          "options": null,
+          "isRequired": false
+        },
+        {
+          "code": "2.1",
+          "label": "Manufacturing Date / Date of 1st Use at Site",
+          "type": "date",
+          "inputType": "date",
+          "hint": "Select Manufacturing Date / Date of 1st Use at Site",
+          "options": null,
+          "isRequired": false
+        }
+      ],
+      "checkpoints": [
+        {
+          "code": "3.1",
+          "title": "Frames jointing Bolts & Pin",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.2",
+          "title": "Oil Leakage",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.3",
+          "title": "Self Braking of Motors",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.4",
+          "title": "Motor Synchronizing System",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.5",
+          "title": "Motor with Gear Box Function",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.6",
+          "title": "Wire Rope Condition",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.7",
+          "title": "Hammer Weight Fitting",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.8",
+          "title": "Excess Rope Properly Stored",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.9",
+          "title": "Motor Mounting & Frame Tightness",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.10",
+          "title": "Roof top Devices Position",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.11",
+          "title": "Roof top Devices Tightness",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.12",
+          "title": "Reinforce wire rope Tightness",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.13",
+          "title": "Counter Weight",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.14",
+          "title": "Counter Weight locking",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.15",
+          "title": "GearBox Covers",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.16",
+          "title": "Wall Guide Roller",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.17",
+          "title": "Caster wheel",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.18",
+          "title": "Main Power Supply Cable",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.19",
+          "title": "Cable Connectors",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.20",
+          "title": "Main Switch Functioning",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.21",
+          "title": "Emergency Switch",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.22",
+          "title": "Socket & Plug",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.23",
+          "title": "Upper stopper for limit",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.24",
+          "title": "Limit Switch Functioning (L)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.25",
+          "title": "Limit Switch Functioning (R)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.26",
+          "title": "Safety Device Functioning (L)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.27",
+          "title": "Safety Device Functioning (R)",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.28",
+          "title": "Safety Rope Provided",
+          "type": "radio",
+          "inputType": null,
+          "options": [
+            "Ok",
+            "Not Ok",
+            "NA"
+          ],
+          "isRequired": false,
+          "unit": null,
+          "inputHint": null
+        },
+        {
+          "code": "3.29",
+          "title": "Load Test (kg)",
+          "type": "number",
+          "inputType": "number",
+          "options": [],
+          "isRequired": false,
+          "unit": "kg",
+          "inputHint": "Enter load test weight in kg"
+        }
+      ],
+      "tests": [],
+      "additionalInfo": [
+        {
+          "code": "3.30",
+          "label": "Any Other Important information not covered in check list:",
+          "type": "text",
+          "inputType": "text",
+          "hint": "Enter any additional site observations or notes...",
+          "unit": null,
+          "options": null,
+          "isRequired": false
+        }
+      ],
+      "signatures": [
+        {
+          "id": "customer",
+          "title": "1. Customer / Site Witness Endorsement",
+          "signerRole": "Customer Representative",
+          "signerNameHint": "Enter witness / client full name",
+          "signerDesignationHint": "Enter official designation & department",
+          "signerPhoneHint": "Enter 10-digit mobile number",
+          "signatureLabel": "Customer Digital Signature",
+          "isRequired": false,
+          "isVisible": true
+        },
+        {
+          "id": "inspector",
+          "title": "2. Inspection Officer / Auditor Certification",
+          "signerRole": "Inspection Officer (Lead Auditor)",
+          "signerNameHint": "Enter certified inspector full name",
+          "signerDesignationHint": "Enter auditor ID & credentials",
+          "signerPhoneHint": "GPS Locked \u2022 ISO 9001 Compliance",
+          "signatureLabel": "Inspector / Auditor Digital Signature",
+          "isRequired": false,
+          "isVisible": true
+        }
+      ],
+      "result": {
+        "code": "result",
+        "title": "Overall Inspection Result",
+        "type": "radio",
+        "inputType": null,
+        "isRequired": false,
+        "options": [
+          {
+            "id": "FIT_FOR_USE",
+            "label": "Fit for use"
+          },
+          {
+            "id": "NEED_REPAIRS",
+            "label": "Need repairs"
+          },
+          {
+            "id": "UNFIT_FOR_USE",
+            "label": "Unfit for use"
+          }
+        ]
+      }
+    }
+  ]
+}
+

@@ -49,12 +49,22 @@ class PortalApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.counts.total_sites', 2);
         $assignment = $this->withToken($adminLogin->json('data.token'))->postJson('/api/admin/inspections/assign', [
             'inspector_id' => $inspector->id, 'site_id' => $site->id, 'equipment_id' => $equipment->id,
+            'audit_type' => 'TOWER_CRANE_LUFFING_CRANE',
             'scheduled_at' => now()->addHour()->toIso8601String(),
         ])->assertCreated();
 
         $inspectorLogin = $this->postJson('/api/auth/login', ['id' => 'INS-LOGIN', 'password' => 'Inspector123', 'account_type' => 'officer'])
             ->assertOk()->assertJsonPath('data.role', 'inspector')->assertJsonPath('data.user.role', 'inspector');
         $inspectorToken = $inspectorLogin->json('data.token');
+        $this->withToken($inspectorToken)->getJson('/api/equipment-audit-types')->assertOk()
+            ->assertJsonPath('data.templates.0.id', 'TOWER_CRANE_LUFFING_CRANE');
+        $this->withToken($inspectorToken)->getJson('/api/inspections/today-count')->assertOk()
+            ->assertJsonPath('data.todays_visit_count', 1);
+        $this->withToken($inspectorToken)->getJson('/api/inspections/assigned')->assertOk()
+            ->assertJsonPath('data.data.0.audit_type', 'TOWER_CRANE_LUFFING_CRANE');
+        $this->withToken($inspectorToken)->postJson('/api/inspections/'.$assignment->json('data.id').'/start')
+            ->assertOk()->assertJsonPath('data.inspection.status', 'in_progress')
+            ->assertJsonPath('data.template.documentCode', 'ASLE-CHK-TC-01');
         $this->withToken($inspectorToken)->getJson('/api/me')->assertOk()
             ->assertJsonPath('data.role', 'inspector')->assertJsonPath('data.user.role', 'inspector');
         $this->withToken($inspectorToken)->getJson('/api/dashboard')->assertOk()
@@ -88,11 +98,19 @@ class PortalApiTest extends TestCase
             ->assertJsonCount(1, 'data.data');
         $this->withToken($inspectorToken)->patchJson('/api/notifications/'.$notification->json('data.data.0.id').'/read')->assertOk()
             ->assertJsonPath('data.is_read', true);
-        $this->withToken($inspectorToken)->patchJson('/api/inspections/'.$assignment->json('data.id').'/status', ['status' => 'completed'])
-            ->assertOk()->assertJsonPath('data.status', 'completed');
+        $this->withToken($inspectorToken)->postJson('/api/inspections/'.$assignment->json('data.id').'/complete', [
+            'inspection_data' => [
+                'identification_fields' => [], 'checkpoints' => [], 'tests' => [],
+                'additional_info' => [], 'signatures' => [], 'result' => 'FIT_FOR_USE',
+            ],
+        ])->assertOk()->assertJsonPath('data.status', 'completed')
+            ->assertJsonCount(1, 'data.document_files')
+            ->assertJsonPath('data.inspection_data.result', 'FIT_FOR_USE');
         $this->withToken($inspectorToken)->getJson('/api/history')->assertOk()
             ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.status', 'completed');
+        $this->withToken($inspectorToken)->getJson('/api/inspections/completed')->assertOk()
+            ->assertJsonCount(1, 'data.data');
 
         $userLogin = $this->postJson('/api/auth/login', ['email' => 'rahul@example.com', 'password' => 'Customer123', 'account_type' => 'customer'])
             ->assertOk()->assertJsonPath('data.role', 'customer')->assertJsonPath('data.user.role', 'customer');

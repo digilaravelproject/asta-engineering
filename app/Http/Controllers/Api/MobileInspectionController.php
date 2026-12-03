@@ -30,21 +30,25 @@ class MobileInspectionController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $this->validateFilters($request);
-        $query = $this->accessibleInspections($request)->whereIn('status', ['pending', 'in_progress']);
+        $query = $this->accessibleInspections($request)->whereIn('status', ['pending', 'in_progress', 'completed']);
         $this->applyFilters($query, $validated);
+
+        $inspections = $query->with(['site.customer', 'site.state', 'site.equipments.certificates', 'equipment.certificates'])
+            ->orderBy('scheduled_at')->paginate($request->integer('per_page', 15));
+        $inspections->getCollection()->each(fn (Inspection $inspection) => $this->resolveSiteEquipment($inspection));
 
         return response()->json([
             'success' => true,
-            'data' => $query->with(['site.customer', 'site.state', 'equipment'])
-                ->orderBy('scheduled_at')->paginate($request->integer('per_page', 15)),
+            'data' => $inspections,
         ]);
     }
 
     public function show(Request $request, int $inspection): JsonResponse
     {
         $record = $this->accessibleInspections($request)
-            ->with(['inspector', 'site.customer', 'site.state', 'equipment.certificates'])
+            ->with(['inspector', 'site.customer', 'site.state', 'site.equipments.certificates', 'equipment.certificates'])
             ->findOrFail($inspection);
+        $this->resolveSiteEquipment($record);
 
         return response()->json(['success' => true, 'data' => $record]);
     }
@@ -54,9 +58,9 @@ class MobileInspectionController extends Controller
         $request->validate(['inspection_data' => ['sometimes', 'array']]);
         abort_if($request->attributes->get('account_type') === 'customer', 403, 'Customers cannot start inspections.');
         $record = $this->accessibleInspections($request)
-            ->whereIn('status', ['pending', 'in_progress'])
-            ->with(['inspector', 'site.customer', 'site.state', 'equipment'])
+            ->with(['inspector', 'site.customer', 'site.state', 'site.equipments.certificates', 'equipment.certificates'])
             ->findOrFail($inspection);
+        $this->resolveSiteEquipment($record);
         $template = $templates->findOrFail($record->audit_type);
         $data = $request->input('inspection_data', $record->inspection_data ?? []);
         if ($request->has('inspection_data')) {
@@ -64,12 +68,13 @@ class MobileInspectionController extends Controller
         }
         $record->update([
             'status' => 'in_progress',
-            'started_at' => $record->started_at ?? now(),
+            'started_at' => $record->status === 'completed' ? now() : ($record->started_at ?? now()),
+            'completed_at' => null,
             'inspection_data' => $data,
         ]);
 
         return response()->json(['success' => true, 'message' => 'Inspection started.', 'data' => [
-            'inspection' => $record->fresh()->load(['inspector', 'site.customer', 'site.state', 'equipment']),
+            'inspection' => tap($record->fresh()->load(['inspector', 'site.customer', 'site.state', 'site.equipments.certificates', 'equipment.certificates']), fn (Inspection $inspection) => $this->resolveSiteEquipment($inspection)),
             'template' => $template,
         ]]);
     }
@@ -84,7 +89,10 @@ class MobileInspectionController extends Controller
             'compliance_status' => ['sometimes', Rule::in(['compliant', 'approved', 'conditional', 'non_compliant'])],
         ]);
         abort_if($request->attributes->get('account_type') === 'customer', 403, 'Customers cannot complete inspections.');
-        $record = $this->accessibleInspections($request)->whereIn('status', ['pending', 'in_progress'])->findOrFail($inspection);
+        $record = $this->accessibleInspections($request)->whereIn('status', ['pending', 'in_progress'])
+            ->with(['site.equipments.certificates', 'equipment.certificates'])
+            ->findOrFail($inspection);
+        $this->resolveSiteEquipment($record);
         $submission = $templates->validateSubmission($record->audit_type, $validated['inspection_data']);
         $result = $submission['result'] ?? null;
         $condition = $validated['condition_status'] ?? match ($result) {
@@ -121,7 +129,10 @@ class MobileInspectionController extends Controller
         ])->save();
         $record->equipment?->update(['condition_status' => $condition, 'next_inspection_at' => null]);
 
-        return response()->json(['success' => true, 'message' => 'Inspection completed and documents generated.', 'data' => $record->fresh()->load(['inspector', 'site.customer', 'equipment'])]);
+        $completed = $record->fresh()->load(['inspector', 'site.customer', 'site.equipments.certificates', 'equipment.certificates']);
+        $this->resolveSiteEquipment($completed);
+
+        return response()->json(['success' => true, 'message' => 'Inspection completed and documents generated.', 'data' => $completed]);
     }
 
     public function history(Request $request): JsonResponse
@@ -157,7 +168,8 @@ class MobileInspectionController extends Controller
     {
         return $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'status' => $history ? ['prohibited'] : ['sometimes', Rule::in(['pending', 'in_progress'])],
+            'status' => $history ? ['prohibited'] : ['sometimes', Rule::in(['pending', 'in_progress', 'completed'])],
+            'today' => ['sometimes', 'boolean'],
             'date_from' => ['sometimes', 'date'],
             'date_to' => ['sometimes', 'date', 'after_or_equal:date_from'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -167,6 +179,7 @@ class MobileInspectionController extends Controller
     private function applyFilters(Builder $query, array $filters, string $dateColumn = 'scheduled_at'): void
     {
         $query->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['today'] ?? false, fn (Builder $query) => $query->whereDate($dateColumn, today()))
             ->when($filters['date_from'] ?? null, fn (Builder $query, string $date) => $query->whereDate($dateColumn, '>=', $date))
             ->when($filters['date_to'] ?? null, fn (Builder $query, string $date) => $query->whereDate($dateColumn, '<=', $date))
             ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
@@ -177,5 +190,17 @@ class MobileInspectionController extends Controller
                             ->orWhere('equipment_code', 'like', "%{$term}%"));
                 });
             });
+    }
+
+    private function resolveSiteEquipment(Inspection $inspection): void
+    {
+        if ($inspection->equipment !== null || ! $inspection->relationLoaded('site')) {
+            return;
+        }
+
+        $siteEquipment = $inspection->site?->equipments;
+        if ($siteEquipment?->count() === 1) {
+            $inspection->setRelation('equipment', $siteEquipment->first());
+        }
     }
 }

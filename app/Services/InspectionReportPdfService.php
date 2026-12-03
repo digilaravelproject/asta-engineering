@@ -10,7 +10,10 @@ class InspectionReportPdfService
 {
     public static function generate(Inspection $inspection, string $reportNumber): array
     {
-        $inspection->loadMissing(['equipment', 'site.customer', 'inspector']);
+        $inspection->loadMissing(['equipment', 'site.customer', 'site.equipments', 'inspector']);
+        if ($inspection->equipment === null && $inspection->site?->equipments?->count() === 1) {
+            $inspection->setRelation('equipment', $inspection->site->equipments->first());
+        }
         $template = app(AuditTemplateService::class)->findOrFail($inspection->audit_type);
         $submission = $inspection->inspection_data ?? [];
         $date = ($inspection->completed_at ?? now())->format('Y-m-d');
@@ -31,7 +34,10 @@ class InspectionReportPdfService
             $documents[] = self::document('form_11_certificate', $certificatePath, $certificate);
         }
 
-        return ['path' => $checklistPath, 'size' => strlen($checklist), 'documents' => $documents];
+        $primaryPath = $certificatePath ?? $checklistPath;
+        $primaryContents = $certificate ?? $checklist;
+
+        return ['path' => $primaryPath, 'size' => strlen($primaryContents), 'documents' => $documents];
     }
 
     private static function document(string $type, string $path, string $contents): array
@@ -88,45 +94,91 @@ class InspectionReportPdfService
     {
         $values = $submission['identification_fields'] ?? [];
         $checks = $submission['checkpoints'] ?? [];
-        $notOk = [];
-        foreach ($template['checkpoints'] ?? [] as $field) {
-            if (($checks[$field['code']] ?? null) === 'Not Ok') {
-                $notOk[] = $field['title'];
-            }
-        }
-        $description = implode('; ', [
-            'Passenger Cum Material Hoist',
-            'Sr No: '.($values['1.2'] ?? '-'),
-            'Make/Model: '.($values['1.1'] ?? '-').'/'.($values['1.3'] ?? '-'),
-            'Safety Device: '.($values['1.4'] ?? '-'),
-            'Max Capacity: '.($values['1.6'] ?? '-'),
-            'Height: '.($values['1.9'] ?? '-'),
-            'Location: '.($values['1.11'] ?? '-'),
-        ]);
+        $completedAt = $inspection->completed_at ?? now();
+        $signature = $submission['signatures']['inspector'] ?? [];
+        $inspectorName = $signature['name'] ?? $inspection->inspector->full_name;
+        $designation = $signature['designation'] ?? 'Competent Person';
+        $status = fn (string ...$codes): string => collect($codes)->contains(fn (string $code) => ($checks[$code] ?? null) === 'Not Ok')
+            ? 'Defect noted - see observations.'
+            : 'Checked and found satisfactory.';
+        $notOk = collect($template['checkpoints'] ?? [])->filter(fn (array $field) => ($checks[$field['code']] ?? null) === 'Not Ok')->pluck('title')->all();
+        $repairText = $submission['additional_info']['3.37'] ?? $inspection->observations
+            ?? ($notOk ? 'Repairs required: '.implode(', ', $notOk) : 'NIL. Equipment was inspected and found satisfactory at the time of inspection.');
 
-        return self::renderPdf(
-            'FORM 11 (See Rules 62 and 64)',
-            'REPORT OF EXAMINATION OF HOIST, LIFT, LIFTING MACHINE, CHAINS, ROPES & LIFTING TACKLES',
-            [['Certificate No.', $reportNumber], ['Examination Date', ($inspection->completed_at ?? now())->format('d M Y')]],
-            [
-                ['Statutory Examination Details', [
-                    ['1', 'Name of the Occupier', $inspection->site->customer->company_name],
-                    ['2', 'Name and address of the factory', $inspection->site->full_address ?: $inspection->site->site_name],
-                    ['3(A)', 'Identification and description of hoist/lift', $description],
-                    ['3(B)', 'Construction / first-use date', self::value($values['2.1'] ?? '')],
-                    ['4', 'Date of last examination and examiner', self::value($submission['last_examination'] ?? 'Not provided')],
-                    ['5(A)', 'Maintenance and working condition', $notOk ? 'Defects noted: '.implode(', ', $notOk) : 'Checked and found satisfactory.'],
-                    ['5(B)', 'Test and examination particulars', 'Inspected and load tested by '.$inspection->inspector->full_name.'.'],
-                    ['5(C)', 'Heat treatment / defect particulars', $notOk ? implode(', ', $notOk) : 'Not applicable / NIL'],
-                    ['6', 'Repairs, renewals or alterations required', self::value($submission['additional_info']['3.37'] ?? ($notOk ? 'Repairs required for noted defects.' : 'NIL. Equipment found satisfactory at the time of inspection.'))],
-                ]],
-                ['Certification', [
-                    ['RESULT', 'Overall result', self::resultLabel($template, $submission['result'] ?? null)],
-                    ['OFFICER', 'Competent inspection officer', $inspection->inspector->full_name],
-                    ['DATE', 'Date of certification', ($inspection->completed_at ?? now())->format('d M Y')],
-                ]],
-            ],
-        );
+        $ops = "q 0.93 g BT /F2 96 Tf 0.72 0.70 -0.70 0.72 145 245 Tm (ASLE) Tj ET Q\n";
+        $ops .= self::text(297.5, 816, 'FORM 11 (See Rules 62 and 64)', 14, true, 'center');
+        $ops .= self::text(297.5, 798, '(Report of Examination of Hoist, Lift, Lifting Machine, Chains, Ropes, & Lifting Tackles)', 8.6, false, 'center');
+        $ops .= self::line(36, 790, 559, 790);
+        $y = 777.0;
+        $row = function (string $number, string $label, string|array $value, int $labelWidth = 48, int $valueWidth = 43) use (&$ops, &$y): void {
+            $labelLines = self::wrap($label, $labelWidth);
+            $valueLines = is_array($value) ? $value : self::wrap($value, $valueWidth);
+            $lines = max(count($labelLines), count($valueLines));
+            $ops .= self::text(34, $y, $number, 7.5);
+            foreach ($labelLines as $index => $line) {
+                $ops .= self::text(66, $y - ($index * 8.5), $line, 7.5);
+            }
+            $ops .= self::text(318, $y, ':', 7.5);
+            foreach ($valueLines as $index => $line) {
+                $ops .= self::text(329, $y - ($index * 8.5), $line, 7.5, $index === 0 && $number === '1.');
+            }
+            $y -= ($lines * 8.5) + 4;
+        };
+
+        $row('1.', 'Name of the Occupier', strtoupper($inspection->site->customer->company_name));
+        $row('2.', 'Name and address of the factory', $inspection->site->full_address ?: $inspection->site->site_name);
+        $row('3.', '(A) Type identification number and description of hoist, lift, lifting machine, chains, ropes and lifting tackles.', [
+            strtoupper($inspection->equipment?->name ?: 'Passenger Cum Material Hoist'),
+            'Sr No - '.self::value($values['1.2'] ?? $inspection->equipment?->serial_number),
+            'Make / Model - '.self::value($values['1.1'] ?? $inspection->equipment?->manufacturer).'/'.self::value($values['1.3'] ?? $inspection->equipment?->model),
+            'Safety Device No / Expiry - '.self::value($values['1.4'] ?? ''),
+            'Maximum Capacity / SWL - '.self::value($values['1.6'] ?? $inspection->equipment?->rated_capacity),
+            'Speed - '.self::value($values['1.10'] ?? '').' | Working Height - '.self::value($values['1.9'] ?? ''),
+            'Location - '.self::value($values['1.11'] ?? $inspection->site->site_name),
+        ]);
+        $row('', '(B) Date of construction or reconstruction and the date when first taken into use in the factory.', self::value($values['2.1'] ?? 'Not provided'));
+        $row('4.', 'Date of last examination and by whom it was carried out.', self::value($submission['last_examination'] ?? $completedAt->format('d.m.Y').' By '.$inspectorName));
+        $row('5.', '(A) Maintenance: list of parts inaccessible, whether properly maintained and in good working order, and defects found.', $notOk ? 'Defects noted below.' : 'Hoist is in good working condition.');
+
+        foreach ([
+            ['a)', 'Enclosure of hoistway or lift way', $status('3.2')],
+            ['b)', 'Landing gates and cage gate(s)', $status('3.3', '3.4')],
+            ['c)', 'Interlocks on the landing gates and cage gate(s)', $status('3.5', '3.6')],
+            ['d)', 'Other gates fastenings', $status('3.29', '3.30')],
+            ['e)', 'Cage and platform and fittings, cage guides, buffers', $status('3.7')],
+            ['f)', 'Overrunning devices', $status('3.26', '3.27', '3.28')],
+            ['g)', 'Suspension ropes or chains and their attachment', $status('3.8')],
+            ['h)', 'Safety gear preventing fall of platform or cage', $status('3.9')],
+            ['i)', 'Brakes', $status('3.10')],
+            ['j)', 'Work of spur gearing', $status('3.11', '3.16', '3.17')],
+            ['k)', 'Other electrical equipment', $status('3.1', '3.12', '3.23', '3.24', '3.25', '3.34')],
+            ['l)', 'Other parts', $status('3.13', '3.14', '3.15', '3.18', '3.19', '3.20', '3.21', '3.22')],
+        ] as [$number, $label, $value]) {
+            $row('', $number.'    '.$label, $value, 46, 40);
+        }
+
+        $dropTest = self::value($checks['3.35'] ?? 'Not specified');
+        $row('', '(B) Date and number of certificate relating to test and examination under rule 64, with issuer name.', 'Inspected and load tested by '.$inspectorName.'. Drop test: '.$dropTest.'. Report: '.self::value($checks['3.36'] ?? $reportNumber));
+        $row('', '(C) i) Date of annealing or heat treatment of chain and lifting tackle.', 'Not applicable');
+        $row('', 'ii) Particulars of defects found affecting the safe working load and steps taken.', $notOk ? implode(', ', $notOk) : 'NIL');
+        $row('6.', 'Repairs, renewals or alterations required and period within which they should be executed.', self::value($repairText));
+
+        $certY = max(118, $y - 2);
+        $certification = 'On '.$completedAt->format('d.m.Y').', I/We thoroughly examined the Hoist, Lift, Lifting Machine, Chains, Ropes and Lifting Tackles and certify that the above is a correct report of the result.';
+        foreach (self::wrap($certification, 115) as $index => $line) {
+            $ops .= self::text(36, $certY - ($index * 8.5), $line, 7.5);
+        }
+        $ops .= self::text(36, $certY - 27, 'Next Due Date: '.$completedAt->copy()->addMonthsNoOverflow(6)->format('d.m.Y').'.  Certificate No. '.$reportNumber, 7.8, true);
+        $ops .= self::line(36, 93, 559, 93);
+        $ops .= self::text(48, 78, 'Office address -', 8, true);
+        $ops .= self::text(48, 66, 'Aastha Safe Link Engineering', 8, true);
+        $ops .= self::text(48, 54, 'Inspection and safety engineering services', 7.5);
+        $ops .= self::text(48, 42, 'Contact: 9920904473', 7.5);
+        $ops .= self::text(390, 72, $inspectorName, 8, true);
+        $ops .= self::text(390, 59, $designation, 7.5);
+        $ops .= self::text(390, 46, 'Digitally signed inspection report', 7.2);
+
+        return self::assemblePdf([$ops]);
     }
 
     private static function renderPdf(string $heading, string $subtitle, array $meta, array $sections): string

@@ -51,11 +51,20 @@ curl --location '{{base_url_live}}/api/inspections/today-count' \
 
 ## 4. My assigned inspections
 
-Optional filters: `q`, `status=pending|in_progress`, `date_from`,
-`date_to`, `per_page`, and `page`.
+Optional filters: `q`, `status=pending|in_progress|completed`, `today=1`,
+`date_from`, `date_to`, `per_page`, and `page`. Use `today=1` to return only
+inspections scheduled for the current application date.
 
 ```bash
 curl --location '{{base_url_live}}/api/inspections/assigned?status=pending&per_page=15&page=1' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer {{token}}'
+```
+
+Today's pending assignments:
+
+```bash
+curl --location '{{base_url_live}}/api/inspections/assigned?status=pending&today=1&per_page=15&page=1' \
   --header 'Accept: application/json' \
   --header 'Authorization: Bearer {{token}}'
 ```
@@ -70,8 +79,8 @@ curl --location '{{base_url_live}}/api/assigned-sites/{{inspection_id}}' \
 
 ## 6. Start inspection
 
-This marks the assignment `in_progress` and returns both the assignment and its
-complete audit template. An optional JSON draft can be sent in
+This marks the assignment `in_progress` from any existing status and returns
+both the assignment and its complete audit template. An optional JSON draft can be sent in
 `inspection_data`.
 
 ```bash
@@ -182,8 +191,8 @@ curl --location '{{base_url_live}}/api/inspections/{{inspection_id}}/complete' \
 ```
 
 The completion response includes `document_files`. Every equipment type gets an
-inspection checklist. Audit type `2` (Passenger / Material Hoist) also gets a separate
-`form_11_certificate`.
+inspection checklist. For audit type `2` (Passenger / Material Hoist), the dynamic
+`form_11_certificate` is also generated and is used as the primary `report_url`.
 
 ## 8. Completed field inspections
 

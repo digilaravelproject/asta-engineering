@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\ActionMail;
+use App\Models\ApiToken;
 use App\Models\Customer;
 use App\Models\Equipment;
 use App\Models\EquipmentCertificate;
@@ -17,6 +18,53 @@ use Tests\TestCase;
 class PortalApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_mobile_inspection_filters_resolves_site_equipment_and_renders_friendly_qr_page(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'mobile-admin@example.com', 'phone' => '9111111111', 'password' => 'Password123']);
+        $customer = Customer::create([
+            'admin_id' => $admin->id, 'company_name' => 'Glomach Pvt Ltd', 'contact_person_name' => 'Site Owner',
+            'email' => 'owner-mobile@example.com', 'mobile_number' => '9222222222', 'password' => Hash::make('Customer123'),
+            'billing_address' => 'Panvel', 'is_active' => true,
+        ]);
+        $site = Site::create(['customer_id' => $customer->id, 'site_name' => 'Tower 6', 'full_address' => 'Godrej City, Panvel', 'is_active' => true]);
+        $equipment = Equipment::create(['site_id' => $site->id, 'name' => 'Passenger Cum Material Hoist', 'equipment_code' => 'PMH-006', 'is_active' => true]);
+        $inspector = Staff::create([
+            'admin_id' => $admin->id, 'full_name' => 'Inspector Mobile', 'email' => 'mobile-inspector@example.com',
+            'mobile_number' => '9333333333', 'employee_id' => 'MOB-1', 'role' => 'inspector',
+            'password' => 'Inspector123', 'is_active' => true,
+        ]);
+        $plainToken = 'mobile-inspection-token';
+        ApiToken::create(['staff_id' => $inspector->id, 'name' => 'test', 'token_hash' => hash('sha256', $plainToken), 'expires_at' => now()->addDay()]);
+        $inspection = Inspection::create([
+            'admin_id' => $admin->id, 'inspection_number' => 'AE-INSP-MOBILE', 'inspector_id' => $inspector->id,
+            'site_id' => $site->id, 'equipment_id' => null, 'audit_type' => '2', 'scheduled_at' => now(),
+            'status' => 'completed', 'completed_at' => now(), 'qr_token' => 'friendly-mobile-page',
+            'inspection_data' => [
+                'identification_fields' => ['1.1' => 'Alimak'], 'checkpoints' => ['3.1' => 'Ok'],
+                'signatures' => ['inspector' => ['name' => 'Inspector Mobile', 'signature' => 'data:image/png;base64,SECRET-DATA']],
+                'result' => 'FIT_FOR_USE',
+            ],
+        ]);
+        Inspection::create([
+            'admin_id' => $admin->id, 'inspection_number' => 'AE-INSP-TOMORROW', 'inspector_id' => $inspector->id,
+            'site_id' => $site->id, 'audit_type' => '2', 'scheduled_at' => now()->addDay(), 'status' => 'pending',
+        ]);
+
+        $this->withToken($plainToken)->getJson('/api/inspections/assigned?today=1')
+            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.equipment.equipment_code', 'PMH-006')
+            ->assertJsonPath('data.data.0.site.equipments.0.equipment_code', 'PMH-006');
+        $this->withToken($plainToken)->getJson('/api/assigned-sites/'.$inspection->id)
+            ->assertOk()->assertJsonPath('data.equipment.id', $equipment->id);
+        $this->withToken($plainToken)->postJson('/api/inspections/'.$inspection->id.'/start')
+            ->assertOk()->assertJsonPath('data.inspection.status', 'in_progress')
+            ->assertJsonPath('data.inspection.completed_at', null);
+
+        $this->get('/api/inspection-verification/friendly-mobile-page')
+            ->assertOk()->assertSee('Equipment identification')->assertSee('Alimak')
+            ->assertDontSee('identification_fields')->assertDontSee('SECRET-DATA');
+    }
 
     public function test_shared_api_returns_role_scoped_dashboard_sites_details_and_notifications(): void
     {

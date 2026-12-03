@@ -42,6 +42,10 @@ class AdminEquipmentInspectionApiTest extends TestCase
         $this->assertCount(2, $report['documents']);
         $this->assertSame('inspection_checklist', $report['documents'][0]['type']);
         $this->assertSame('form_11_certificate', $report['documents'][1]['type']);
+        $this->assertSame($report['documents'][1]['path'], $report['path']);
+        $formEleven = Storage::disk('public')->get($report['path']);
+        $this->assertStringContainsString('FORM 11', $formEleven);
+        $this->assertStringContainsString('AE-RPT-2026-0099', $formEleven);
         Storage::disk('public')->assertExists($report['documents'][0]['path']);
         Storage::disk('public')->assertExists($report['documents'][1]['path']);
     }

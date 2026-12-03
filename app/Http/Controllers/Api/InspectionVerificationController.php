@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inspection;
+use App\Services\AuditTemplateService;
 use Illuminate\Http\Request;
 
 class InspectionVerificationController extends Controller
 {
-    public function __invoke(Request $request, string $token)
+    public function __invoke(Request $request, string $token, AuditTemplateService $templates)
     {
         $inspection = Inspection::query()
             ->where('qr_token', $token)
@@ -35,6 +36,8 @@ class InspectionVerificationController extends Controller
             return response()->json(['success' => true, 'data' => $data]);
         }
 
-        return response()->view('inspection-verification', ['data' => $data]);
+        $template = $inspection->audit_type ? $templates->find($inspection->audit_type) : null;
+
+        return response()->view('inspection-verification', ['data' => $data, 'template' => $template]);
     }
 }

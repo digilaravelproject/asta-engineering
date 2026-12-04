@@ -28,7 +28,8 @@ class DashboardController extends Controller
             'active_sites' => Site::whereIn('customer_id', clone $customerIds)->where('is_active', true)->count(),
             'total_sites' => Site::whereIn('customer_id', clone $customerIds)->count(),
             'total_equipment' => Equipment::whereIn('site_id', clone $siteIds)->count(),
-            'equipment_audited' => EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)->distinct('equipment_id')->count('equipment_id'),
+            'equipment_audited' => Inspection::where('admin_id', $adminId)->where('status', 'completed')
+                ->whereNotNull('equipment_id')->distinct()->count('equipment_id'),
             'total_certificates' => EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)->count(),
             'field_engineers' => Staff::where('admin_id', $adminId)->where('role', 'inspector')->where('is_active', true)->count(),
             'renewals_pending' => EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)->whereDate('expires_at', '>=', now()->toDateString())->whereDate('expires_at', '<=', $dueDate)->count(),

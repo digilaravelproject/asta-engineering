@@ -96,8 +96,15 @@ class AdminEquipmentInspectionApiTest extends TestCase
             'site_id' => $site->json('data.id'), 'equipment_id' => $equipmentId,
             'inspector_id' => $staff->json('data.id'), 'scheduled_at' => now()->addDays(2)->toDateTimeString(),
             'notes' => 'Annual inspection',
-        ])->assertCreated()->assertJsonPath('data.inspection_number', 'AE-INSP-0001');
+        ])->assertCreated()
+            ->assertJsonPath('data.inspection_number', 'AE-INSP-0001')
+            ->assertJsonPath('data.equipment_id', $equipmentId)
+            ->assertJsonPath('data.equipment.id', $equipmentId);
         $inspectionId = $assignment->json('data.id');
+        $this->assertDatabaseHas('inspections', [
+            'id' => $inspectionId,
+            'equipment_id' => $equipmentId,
+        ]);
 
         $this->withToken($token)->getJson('/api/admin/equipment/'.$equipmentId.'/inspection-history')
             ->assertOk()->assertJsonPath('data.data.0.id', $inspectionId);

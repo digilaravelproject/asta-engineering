@@ -167,6 +167,9 @@ class PortalApiTest extends TestCase
         $this->withToken($inspectorToken)->getJson('/api/history')->assertOk()
             ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.status', 'completed');
+        $this->withToken($inspectorToken)->getJson('/api/history?equipment_id='.$equipment->id.'&per_page=15&page=1')->assertOk()
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.equipment_id', $equipment->id);
         $this->withToken($inspectorToken)->getJson('/api/inspections/completed')->assertOk()
             ->assertJsonCount(1, 'data.data');
 
@@ -230,5 +233,76 @@ class PortalApiTest extends TestCase
         $this->assertStringContainsString('Inspection &amp; Safety', $html);
         $this->assertStringContainsString('Document attached', $html);
         $this->assertStringContainsString('@media only screen and (max-width: 620px)', $html);
+    }
+
+    public function test_history_equipment_filter_and_role_dashboard_counts_are_correctly_scoped(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'counts-admin@example.com', 'phone' => '9444444401', 'password' => 'Password123']);
+        $otherAdmin = User::create(['name' => 'Other Admin', 'email' => 'other-counts-admin@example.com', 'phone' => '9444444402', 'password' => 'Password123']);
+        $customer = Customer::create([
+            'admin_id' => $admin->id, 'company_name' => 'Count Customer', 'contact_person_name' => 'Owner',
+            'email' => 'counts-customer@example.com', 'mobile_number' => '9444444403', 'password' => Hash::make('Customer123'),
+            'billing_address' => 'Mumbai', 'is_active' => true,
+        ]);
+        $otherCustomer = Customer::create([
+            'admin_id' => $otherAdmin->id, 'company_name' => 'Other Customer', 'contact_person_name' => 'Owner',
+            'email' => 'other-counts-customer@example.com', 'mobile_number' => '9444444404', 'password' => Hash::make('Customer123'),
+            'billing_address' => 'Pune', 'is_active' => true,
+        ]);
+        $site = Site::create(['customer_id' => $customer->id, 'site_name' => 'Active Assignment Site', 'is_active' => true]);
+        $completedOnlySite = Site::create(['customer_id' => $customer->id, 'site_name' => 'Completed Only Site', 'is_active' => true]);
+        $otherSite = Site::create(['customer_id' => $otherCustomer->id, 'site_name' => 'Other Admin Site', 'is_active' => true]);
+        $operational = Equipment::create(['site_id' => $site->id, 'name' => 'Operational Crane', 'equipment_code' => 'COUNT-OP', 'condition_status' => 'operational', 'is_active' => true]);
+        $maintenance = Equipment::create(['site_id' => $site->id, 'name' => 'Maintenance Crane', 'equipment_code' => 'COUNT-MAINT', 'condition_status' => 'maintenance', 'is_active' => true]);
+        $critical = Equipment::create(['site_id' => $completedOnlySite->id, 'name' => 'Critical Crane', 'equipment_code' => 'COUNT-CRIT', 'condition_status' => 'critical', 'is_active' => true]);
+        Equipment::create(['site_id' => $otherSite->id, 'name' => 'Other Crane', 'equipment_code' => 'COUNT-OTHER', 'condition_status' => 'operational', 'is_active' => true]);
+        $inspector = Staff::create([
+            'admin_id' => $admin->id, 'full_name' => 'Count Inspector', 'email' => 'counts-inspector@example.com',
+            'mobile_number' => '9444444405', 'employee_id' => 'COUNT-INS', 'role' => 'inspector',
+            'password' => Hash::make('Inspector123'), 'is_active' => true,
+        ]);
+
+        Inspection::create([
+            'admin_id' => $admin->id, 'inspection_number' => 'COUNT-PENDING', 'inspector_id' => $inspector->id,
+            'site_id' => $site->id, 'equipment_id' => $maintenance->id, 'audit_type' => '1',
+            'scheduled_at' => now()->addDay(), 'status' => 'pending',
+        ]);
+        Inspection::create([
+            'admin_id' => $admin->id, 'inspection_number' => 'COUNT-COMPLETE-1', 'inspector_id' => $inspector->id,
+            'site_id' => $site->id, 'equipment_id' => $operational->id, 'audit_type' => '1',
+            'scheduled_at' => now()->subDays(2), 'status' => 'completed', 'completed_at' => now()->subDay(),
+        ]);
+        Inspection::create([
+            'admin_id' => $admin->id, 'inspection_number' => 'COUNT-COMPLETE-2', 'inspector_id' => $inspector->id,
+            'site_id' => $completedOnlySite->id, 'equipment_id' => $critical->id, 'audit_type' => '1',
+            'scheduled_at' => now()->subDays(3), 'status' => 'completed', 'completed_at' => now()->subDays(2),
+        ]);
+
+        $adminToken = 'counts-admin-token';
+        $customerToken = 'counts-customer-token';
+        $inspectorToken = 'counts-inspector-token';
+        ApiToken::create(['user_id' => $admin->id, 'name' => 'test', 'token_hash' => hash('sha256', $adminToken), 'expires_at' => now()->addDay()]);
+        ApiToken::create(['customer_id' => $customer->id, 'name' => 'test', 'token_hash' => hash('sha256', $customerToken), 'expires_at' => now()->addDay()]);
+        ApiToken::create(['staff_id' => $inspector->id, 'name' => 'test', 'token_hash' => hash('sha256', $inspectorToken), 'expires_at' => now()->addDay()]);
+
+        $this->withToken($adminToken)->getJson('/api/admin/dashboard/counts')->assertOk()
+            ->assertJsonPath('data.counts.total_equipment', 3)
+            ->assertJsonPath('data.counts.equipment_audited', 2)
+            ->assertJsonPath('data.counts.inspections', 3);
+        $this->withToken($customerToken)->getJson('/api/admin/dashboard/counts')->assertOk()
+            ->assertJsonPath('data.counts.total_equipment', 3)
+            ->assertJsonPath('data.counts.operational_equipment', 1)
+            ->assertJsonPath('data.counts.maintenance_equipment', 1)
+            ->assertJsonPath('data.counts.critical_equipment_alerts', 1);
+        $this->withToken($inspectorToken)->getJson('/api/admin/dashboard/counts')->assertOk()
+            ->assertJsonPath('data.counts.pending_inspections', 1)
+            ->assertJsonPath('data.counts.assigned_sites', 1)
+            ->assertJsonPath('data.counts.completed_this_month', 2);
+
+        $this->withToken($inspectorToken)->getJson('/api/history?equipment_id='.$critical->id.'&per_page=15&page=1')->assertOk()
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.equipment_id', $critical->id);
+        $this->withToken($inspectorToken)->getJson('/api/history?per_page=15&page=1')->assertOk()
+            ->assertJsonCount(2, 'data.data');
     }
 }

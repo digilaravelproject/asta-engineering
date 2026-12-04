@@ -39,13 +39,17 @@ class InspectionController extends Controller
         if (isset($validated['customer_id']) && (int) $validated['customer_id'] !== $site->customer_id) {
             abort(422, 'The selected site does not belong to the selected customer.');
         }
-        if (! empty($validated['equipment_id'])) {
-            Equipment::where('site_id', $site->id)->findOrFail($validated['equipment_id']);
-        }
+        $equipment = isset($validated['equipment_id'])
+            ? Equipment::where('site_id', $site->id)->findOrFail($validated['equipment_id'])
+            : null;
 
         unset($validated['customer_id']);
-        $inspection = DB::transaction(function () use ($validated, $adminId): Inspection {
-            $inspection = Inspection::create($validated + ['admin_id' => $adminId, 'status' => 'pending']);
+        $inspection = DB::transaction(function () use ($validated, $adminId, $equipment): Inspection {
+            $inspection = new Inspection($validated + ['admin_id' => $adminId, 'status' => 'pending']);
+            if ($equipment) {
+                $inspection->equipment()->associate($equipment);
+            }
+            $inspection->save();
             $inspection->update(['inspection_number' => 'AE-INSP-'.str_pad((string) $inspection->id, 4, '0', STR_PAD_LEFT)]);
 
             return $inspection->refresh();

@@ -143,7 +143,7 @@ curl --request POST 'http://localhost/asta-engineering/public/api/admin/inspecti
   --header 'Content-Type: application/json' \
   --header 'Authorization: Bearer <TOKEN>' \
   --data-raw '{
-    "audit_type": "Tower Crane / Luffing Crane",
+    "audit_type": "1",
     "customer_id": <CUSTOMER_ID>,
     "site_id": <SITE_ID>,
     "equipment_id": <EQUIPMENT_ID>,
@@ -153,7 +153,11 @@ curl --request POST 'http://localhost/asta-engineering/public/api/admin/inspecti
   }'
 ```
 
-The returned `data.id` is the `<INSPECTION_ID>` used by history, detail, reschedule, completion, and report APIs.
+Allowed audit template IDs are `1` (Tower Crane / Luffing Crane), `2`
+(Passenger / Material Hoist), and `3` (Rope Suspended Platform / Cradles).
+The returned `data.id` is the `<INSPECTION_ID>` used by history, detail,
+reschedule, completion, and report APIs. The response also returns the stored
+`data.equipment_id` and `data.equipment` object.
 
 ## 11. Get inspection reports (each item includes `report_url`)
 

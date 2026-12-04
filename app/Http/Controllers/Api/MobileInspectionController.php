@@ -168,6 +168,7 @@ class MobileInspectionController extends Controller
     {
         return $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'equipment_id' => ['sometimes', 'integer', 'exists:equipments,id'],
             'status' => $history ? ['prohibited'] : ['sometimes', Rule::in(['pending', 'in_progress', 'completed'])],
             'today' => ['sometimes', 'boolean'],
             'date_from' => ['sometimes', 'date'],
@@ -179,6 +180,7 @@ class MobileInspectionController extends Controller
     private function applyFilters(Builder $query, array $filters, string $dateColumn = 'scheduled_at'): void
     {
         $query->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['equipment_id'] ?? null, fn (Builder $query, int $equipmentId) => $query->where('equipment_id', $equipmentId))
             ->when($filters['today'] ?? false, fn (Builder $query) => $query->whereDate($dateColumn, today()))
             ->when($filters['date_from'] ?? null, fn (Builder $query, string $date) => $query->whereDate($dateColumn, '>=', $date))
             ->when($filters['date_to'] ?? null, fn (Builder $query, string $date) => $query->whereDate($dateColumn, '<=', $date))

@@ -196,7 +196,10 @@ inspection checklist. For audit type `2` (Passenger / Material Hoist), the dynam
 
 ## 8. Completed field inspections
 
-Optional filters: `q`, `date_from`, `date_to`, `per_page`, and `page`.
+Optional filters: `q`, `equipment_id`, `date_from`, `date_to`, `per_page`, and
+`page`. When `equipment_id` is present, only completed inspections for that
+equipment are returned. Without it, all completed inspections accessible to
+the authenticated account are returned.
 
 ```bash
 curl --location '{{base_url_live}}/api/inspections/completed?per_page=15&page=1' \
@@ -215,7 +218,7 @@ curl --location '{{base_url_live}}/api/assigned-sites?per_page=15&page=1' \
 ```
 
 ```bash
-curl --location '{{base_url_live}}/api/history?per_page=15&page=1' \
+curl --location '{{base_url_live}}/api/history?per_page=15&page=1&equipment_id=3' \
   --header 'Accept: application/json' \
   --header 'Authorization: Bearer {{token}}'
 ```

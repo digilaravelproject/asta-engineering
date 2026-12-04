@@ -122,7 +122,9 @@ class PortalApiTest extends TestCase
         $this->withToken($inspectorToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.pending_inspections', 1)
             ->assertJsonPath('data.counts.pending', 1)
-            ->assertJsonPath('data.recent_reports.0.certificate_number', 'RPT-2026-881');
+            ->assertJsonCount(1, 'data.next_visits')
+            ->assertJsonPath('data.next_visits.0.status', 'in_progress')
+            ->assertJsonCount(0, 'data.recent_reports');
         $this->withToken($inspectorToken)->getJson('/api/admin/customers')->assertOk()->assertJsonCount(2, 'data.data');
         $this->withToken($inspectorToken)->getJson('/api/admin/profile')->assertOk()
             ->assertJsonPath('data.role', 'inspector')->assertJsonPath('data.email', 'inspector@example.com');
@@ -216,7 +218,9 @@ class PortalApiTest extends TestCase
         $this->withToken($userToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_sites', 1)
             ->assertJsonPath('data.counts.total_equipment', 1)
-            ->assertJsonPath('data.recent_reports.0.certificate_number', 'RPT-2026-881');
+            ->assertJsonPath('data.recent_reports.0.id', $assignment->json('data.id'))
+            ->assertJsonPath('data.recent_reports.0.inspection_number', $assignment->json('data.inspection_number'))
+            ->assertJsonPath('data.recent_reports.0.status', 'completed');
         $this->withToken($userToken)->getJson('/api/assigned-sites')->assertOk();
         $this->withToken($adminLogin->json('data.token'))->getJson('/api/my-sites')->assertOk()
             ->assertJsonCount(2, 'data.data');
@@ -288,16 +292,26 @@ class PortalApiTest extends TestCase
         $this->withToken($adminToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_equipment', 3)
             ->assertJsonPath('data.counts.equipment_audited', 2)
-            ->assertJsonPath('data.counts.inspections', 3);
+            ->assertJsonPath('data.counts.inspections', 3)
+            ->assertJsonPath('data.counts.pending_inspections', 1)
+            ->assertJsonPath('data.counts.completed_inspections', 2)
+            ->assertJsonPath('data.counts.critical_equipment_alerts', 1)
+            ->assertJsonPath('data.inspection_status.total', 3);
         $this->withToken($customerToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_equipment', 3)
             ->assertJsonPath('data.counts.operational_equipment', 1)
             ->assertJsonPath('data.counts.maintenance_equipment', 1)
-            ->assertJsonPath('data.counts.critical_equipment_alerts', 1);
+            ->assertJsonPath('data.counts.critical_equipment_alerts', 1)
+            ->assertJsonCount(2, 'data.recent_reports')
+            ->assertJsonPath('data.recent_reports.0.inspection_number', 'COUNT-COMPLETE-1');
         $this->withToken($inspectorToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.pending_inspections', 1)
-            ->assertJsonPath('data.counts.assigned_sites', 1)
-            ->assertJsonPath('data.counts.completed_this_month', 2);
+            ->assertJsonPath('data.counts.assigned_sites', 2)
+            ->assertJsonPath('data.counts.completed_this_month', 2)
+            ->assertJsonCount(1, 'data.next_visits')
+            ->assertJsonPath('data.next_visits.0.inspection_number', 'COUNT-PENDING')
+            ->assertJsonCount(2, 'data.recent_reports')
+            ->assertJsonPath('data.recent_reports.0.inspection_number', 'COUNT-COMPLETE-1');
 
         $this->withToken($inspectorToken)->getJson('/api/history?equipment_id='.$critical->id.'&per_page=15&page=1')->assertOk()
             ->assertJsonCount(1, 'data.data')

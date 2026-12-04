@@ -8,6 +8,7 @@ use App\Models\Equipment;
 use App\Models\EquipmentCertificate;
 use App\Models\Inspection;
 use App\Models\Site;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,32 +28,40 @@ class PortalDashboardController extends Controller
     private function staffDashboard(Request $request): JsonResponse
     {
         $inspectorId = $request->user()->id;
-        $assignedSiteIds = Inspection::where('inspector_id', $inspectorId)->select('site_id');
-        $equipmentIds = Equipment::whereIn('site_id', $assignedSiteIds)->select('id');
-        $activeInspections = Inspection::where('inspector_id', $inspectorId)->whereIn('status', ['pending', 'in_progress']);
+        $adminId = $request->attributes->get('admin_id');
+        $inspections = Inspection::query()
+            ->where('admin_id', $adminId)
+            ->where('inspector_id', $inspectorId);
+        $activeInspections = (clone $inspections)->whereIn('status', ['pending', 'in_progress']);
+        $assignedEquipmentIds = (clone $inspections)->whereNotNull('equipment_id')->select('equipment_id');
         $counts = [
             'todays_visits' => (clone $activeInspections)->whereDate('scheduled_at', today())->count(),
             'pending' => (clone $activeInspections)->count(),
-            'completed_this_month' => Inspection::where('inspector_id', $inspectorId)->where('status', 'completed')->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])->count(),
+            'completed_this_month' => (clone $inspections)->where('status', 'completed')->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])->count(),
             'upcoming_next_7_days' => (clone $activeInspections)->whereBetween('scheduled_at', [now()->addDay()->startOfDay(), now()->addDays(7)->endOfDay()])->count(),
             'pending_inspections' => (clone $activeInspections)->count(),
-            'assigned_sites' => (clone $activeInspections)->distinct()->count('site_id'),
-            'completed_today' => Inspection::where('inspector_id', $inspectorId)->where('status', 'completed')->whereDate('completed_at', today())->count(),
-            'upcoming_renewals' => EquipmentCertificate::whereIn('equipment_id', $equipmentIds)->whereBetween('expires_at', [today(), today()->addDays(15)])->count(),
+            'assigned_sites' => (clone $inspections)->distinct()->count('site_id'),
+            'completed_today' => (clone $inspections)->where('status', 'completed')->whereDate('completed_at', today())->count(),
+            'upcoming_renewals' => EquipmentCertificate::whereIn('equipment_id', $assignedEquipmentIds)->whereBetween('expires_at', [today(), today()->addDays(15)])->count(),
             'unread_notifications' => AdminNotification::where('staff_id', $inspectorId)->whereNull('read_at')->count(),
         ];
-        $recentAssignments = Inspection::where('inspector_id', $inspectorId)
+        $recentAssignments = (clone $inspections)
             ->with(['site.customer', 'equipment'])
             ->orderByRaw("CASE WHEN status = 'completed' THEN 1 ELSE 0 END")
             ->orderBy('scheduled_at')->limit(10)->get();
-        $nextVisit = (clone $activeInspections)->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->with(['site.customer', 'equipment'])->first();
-        $recentReports = EquipmentCertificate::whereIn('equipment_id', $equipmentIds)
-            ->with('equipment.site')->latest('issued_at')->limit(10)->get();
+        $nextVisits = (clone $activeInspections)
+            ->where('scheduled_at', '>=', now())
+            ->with(['site.customer', 'equipment'])
+            ->orderBy('scheduled_at')
+            ->limit(10)
+            ->get();
+        $recentReports = $this->recentReports((clone $inspections));
 
         return response()->json(['success' => true, 'data' => [
             'role' => $request->attributes->get('account_type'),
             'counts' => $counts,
-            'next_visit' => $nextVisit,
+            'next_visit' => $nextVisits->first(),
+            'next_visits' => $nextVisits,
             'recent_assignments' => $recentAssignments,
             'recent_reports' => $recentReports,
         ]]);
@@ -63,7 +72,10 @@ class PortalDashboardController extends Controller
         $customerId = $request->user()->id;
         $siteIds = Site::where('customer_id', $customerId)->select('id');
         $equipmentIds = Equipment::whereIn('site_id', $siteIds)->select('id');
-        $upcomingInspections = Inspection::whereIn('site_id', clone $siteIds)
+        $inspections = Inspection::query()
+            ->where('admin_id', $request->attributes->get('admin_id'))
+            ->whereHas('site', fn (Builder $site) => $site->where('customer_id', $customerId));
+        $upcomingInspections = (clone $inspections)
             ->whereIn('status', ['pending', 'in_progress'])->where('scheduled_at', '>=', now());
         $counts = [
             'active_sites' => Site::where('customer_id', $customerId)->where('is_active', true)->count(),
@@ -79,8 +91,7 @@ class PortalDashboardController extends Controller
         ];
 
         $upcoming = (clone $upcomingInspections)->with(['site', 'equipment'])->orderBy('scheduled_at')->limit(10)->get();
-        $recentReports = EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)
-            ->with('equipment.site')->latest('issued_at')->limit(10)->get();
+        $recentReports = $this->recentReports((clone $inspections));
 
         return response()->json(['success' => true, 'data' => [
             'role' => 'customer',
@@ -88,5 +99,15 @@ class PortalDashboardController extends Controller
             'upcoming_inspections' => $upcoming,
             'recent_reports' => $recentReports,
         ]]);
+    }
+
+    private function recentReports(Builder $inspections)
+    {
+        return $inspections
+            ->where('status', 'completed')
+            ->with(['site.customer', 'equipment.certificates'])
+            ->latest('completed_at')
+            ->limit(5)
+            ->get();
     }
 }

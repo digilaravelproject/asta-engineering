@@ -489,8 +489,9 @@ curl --request DELETE 'http://localhost/asta-engineering/public/api/admin/staff/
 ## 33. Dashboard counts and recent feed
 
 Returns customers, sites, equipment, audited equipment, certificates, active
-inspectors, renewals due within 15 days, staff users, inspections, unread
-notifications, and the ten most recent action notifications.
+inspectors, exact `pending` and `in_progress` inspection counts, renewals due
+within 15 days, staff users, inspections, unread notifications, and the ten most
+recent action notifications.
 
 ```bash
 curl --request GET 'http://localhost/asta-engineering/public/api/admin/dashboard/counts' \

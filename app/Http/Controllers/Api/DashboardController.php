@@ -26,6 +26,8 @@ class DashboardController extends Controller
         $completedInspections = (clone $inspections)->where('status', 'completed');
         $completedCount = (clone $completedInspections)->count();
         $onTimeCompletedCount = (clone $completedInspections)->whereColumn('completed_at', '<=', 'scheduled_at')->count();
+        $pendingCount = (clone $inspections)->where('status', 'pending')->count();
+        $inProgressCount = (clone $inspections)->where('status', 'in_progress')->count();
 
         $counts = [
             'total_customers' => Customer::where('admin_id', $adminId)->count(),
@@ -41,7 +43,10 @@ class DashboardController extends Controller
             'active_officers_today' => (clone $inspections)->whereIn('status', ['pending', 'in_progress'])->whereDate('scheduled_at', today())->distinct()->count('inspector_id'),
             'renewals_pending' => EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)->whereDate('expires_at', '>=', now()->toDateString())->whereDate('expires_at', '<=', $dueDate)->count(),
             'renewals_due' => EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)->whereDate('expires_at', '>=', now()->toDateString())->whereDate('expires_at', '<=', $dueDate)->count(),
-            'pending_inspections' => (clone $inspections)->whereIn('status', ['pending', 'in_progress'])->count(),
+            'pending' => $pendingCount,
+            'in_progress' => $inProgressCount,
+            'pending_inspections' => $pendingCount,
+            'in_progress_inspections' => $inProgressCount,
             'completed_inspections' => $completedCount,
             'overdue_inspections' => (clone $inspections)->whereIn('status', ['pending', 'in_progress'])->where('scheduled_at', '<', now())->count(),
             'on_time_completion_rate' => $completedCount === 0 ? 0 : round(($onTimeCompletedCount / $completedCount) * 100, 2),
@@ -59,7 +64,8 @@ class DashboardController extends Controller
             'inspection_status' => [
                 'total' => $counts['inspections'],
                 'completed' => $counts['completed_inspections'],
-                'pending' => $counts['pending_inspections'],
+                'pending' => $pendingCount,
+                'in_progress' => $inProgressCount,
                 'overdue' => $counts['overdue_inspections'],
             ],
             'recent_feed' => $recentFeed,

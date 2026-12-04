@@ -114,6 +114,13 @@ class PortalApiTest extends TestCase
         $this->withToken($inspectorToken)->postJson('/api/inspections/'.$assignment->json('data.id').'/start')
             ->assertOk()->assertJsonPath('data.inspection.status', 'in_progress')
             ->assertJsonPath('data.template.documentCode', 'ASLE-CHK-TC-01');
+        $this->withToken($adminLogin->json('data.token'))->getJson('/api/admin/dashboard/counts')->assertOk()
+            ->assertJsonPath('data.counts.pending', 0)
+            ->assertJsonPath('data.counts.in_progress', 1)
+            ->assertJsonPath('data.counts.pending_inspections', 0)
+            ->assertJsonPath('data.counts.in_progress_inspections', 1)
+            ->assertJsonPath('data.inspection_status.pending', 0)
+            ->assertJsonPath('data.inspection_status.in_progress', 1);
         $this->withToken($inspectorToken)->getJson('/api/me')->assertOk()
             ->assertJsonPath('data.role', 'inspector')->assertJsonPath('data.user.role', 'inspector');
         $this->withToken($inspectorToken)->getJson('/api/dashboard')->assertOk()
@@ -293,10 +300,15 @@ class PortalApiTest extends TestCase
             ->assertJsonPath('data.counts.total_equipment', 3)
             ->assertJsonPath('data.counts.equipment_audited', 2)
             ->assertJsonPath('data.counts.inspections', 3)
+            ->assertJsonPath('data.counts.pending', 1)
+            ->assertJsonPath('data.counts.in_progress', 0)
             ->assertJsonPath('data.counts.pending_inspections', 1)
+            ->assertJsonPath('data.counts.in_progress_inspections', 0)
             ->assertJsonPath('data.counts.completed_inspections', 2)
             ->assertJsonPath('data.counts.critical_equipment_alerts', 1)
-            ->assertJsonPath('data.inspection_status.total', 3);
+            ->assertJsonPath('data.inspection_status.total', 3)
+            ->assertJsonPath('data.inspection_status.pending', 1)
+            ->assertJsonPath('data.inspection_status.in_progress', 0);
         $this->withToken($customerToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_equipment', 3)
             ->assertJsonPath('data.counts.operational_equipment', 1)

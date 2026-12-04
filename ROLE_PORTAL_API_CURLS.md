@@ -63,10 +63,11 @@ curl --request GET 'http://localhost/asta-engineering/public/api/admin/dashboard
   --header 'Authorization: Bearer STAFF_TOKEN'
 ```
 
-The response contains `counts.todays_visits`, `counts.pending`,
+The response contains exact `counts.completed`, `counts.pending`, and
+`counts.in_progress` totals, plus `counts.todays_visits`,
 `counts.completed_this_month`, `counts.upcoming_next_7_days`, `next_visit`,
-`next_visits`, `recent_assignments`, and `recent_reports`. `next_visits` contains
-only pending/in-progress future visits ordered by `scheduled_at` (nearest first).
+`recent_assignments`, and `recent_reports`. `next_visit` is an array containing
+only pending/in-progress visits ordered by `scheduled_at` (earliest first).
 `recent_reports` contains the five newest completed inspections and uses the same
 item structure as `GET /api/history`. All records are scoped to the logged-in
 inspector. Existing count keys remain present for backward compatibility.

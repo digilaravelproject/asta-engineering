@@ -124,13 +124,18 @@ class PortalApiTest extends TestCase
         $this->withToken($inspectorToken)->getJson('/api/me')->assertOk()
             ->assertJsonPath('data.role', 'inspector')->assertJsonPath('data.user.role', 'inspector');
         $this->withToken($inspectorToken)->getJson('/api/dashboard')->assertOk()
-            ->assertJsonPath('data.counts.pending_inspections', 1)
+            ->assertJsonPath('data.counts.pending_inspections', 0)
+            ->assertJsonPath('data.counts.in_progress_inspections', 1)
             ->assertJsonPath('data.counts.assigned_sites', 1);
         $this->withToken($inspectorToken)->getJson('/api/admin/dashboard/counts')->assertOk()
-            ->assertJsonPath('data.counts.pending_inspections', 1)
-            ->assertJsonPath('data.counts.pending', 1)
-            ->assertJsonCount(1, 'data.next_visits')
-            ->assertJsonPath('data.next_visits.0.status', 'in_progress')
+            ->assertJsonPath('data.counts.pending', 0)
+            ->assertJsonPath('data.counts.in_progress', 1)
+            ->assertJsonPath('data.counts.completed', 0)
+            ->assertJsonPath('data.counts.pending_inspections', 0)
+            ->assertJsonPath('data.counts.in_progress_inspections', 1)
+            ->assertJsonCount(1, 'data.next_visit')
+            ->assertJsonPath('data.next_visit.0.status', 'in_progress')
+            ->assertJsonMissingPath('data.next_visits')
             ->assertJsonCount(0, 'data.recent_reports');
         $this->withToken($inspectorToken)->getJson('/api/admin/customers')->assertOk()->assertJsonCount(2, 'data.data');
         $this->withToken($inspectorToken)->getJson('/api/admin/profile')->assertOk()
@@ -279,6 +284,11 @@ class PortalApiTest extends TestCase
             'scheduled_at' => now()->addDay(), 'status' => 'pending',
         ]);
         Inspection::create([
+            'admin_id' => $admin->id, 'inspection_number' => 'COUNT-IN-PROGRESS', 'inspector_id' => $inspector->id,
+            'site_id' => $site->id, 'equipment_id' => $maintenance->id, 'audit_type' => '1',
+            'scheduled_at' => now()->subDay(), 'started_at' => now()->subDay(), 'status' => 'in_progress',
+        ]);
+        Inspection::create([
             'admin_id' => $admin->id, 'inspection_number' => 'COUNT-COMPLETE-1', 'inspector_id' => $inspector->id,
             'site_id' => $site->id, 'equipment_id' => $operational->id, 'audit_type' => '1',
             'scheduled_at' => now()->subDays(2), 'status' => 'completed', 'completed_at' => now()->subDay(),
@@ -299,16 +309,16 @@ class PortalApiTest extends TestCase
         $this->withToken($adminToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_equipment', 3)
             ->assertJsonPath('data.counts.equipment_audited', 2)
-            ->assertJsonPath('data.counts.inspections', 3)
+            ->assertJsonPath('data.counts.inspections', 4)
             ->assertJsonPath('data.counts.pending', 1)
-            ->assertJsonPath('data.counts.in_progress', 0)
+            ->assertJsonPath('data.counts.in_progress', 1)
             ->assertJsonPath('data.counts.pending_inspections', 1)
-            ->assertJsonPath('data.counts.in_progress_inspections', 0)
+            ->assertJsonPath('data.counts.in_progress_inspections', 1)
             ->assertJsonPath('data.counts.completed_inspections', 2)
             ->assertJsonPath('data.counts.critical_equipment_alerts', 1)
-            ->assertJsonPath('data.inspection_status.total', 3)
+            ->assertJsonPath('data.inspection_status.total', 4)
             ->assertJsonPath('data.inspection_status.pending', 1)
-            ->assertJsonPath('data.inspection_status.in_progress', 0);
+            ->assertJsonPath('data.inspection_status.in_progress', 1);
         $this->withToken($customerToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_equipment', 3)
             ->assertJsonPath('data.counts.operational_equipment', 1)
@@ -318,10 +328,14 @@ class PortalApiTest extends TestCase
             ->assertJsonPath('data.recent_reports.0.inspection_number', 'COUNT-COMPLETE-1');
         $this->withToken($inspectorToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.pending_inspections', 1)
+            ->assertJsonPath('data.counts.in_progress_inspections', 1)
+            ->assertJsonPath('data.counts.completed_inspections', 2)
             ->assertJsonPath('data.counts.assigned_sites', 2)
             ->assertJsonPath('data.counts.completed_this_month', 2)
-            ->assertJsonCount(1, 'data.next_visits')
-            ->assertJsonPath('data.next_visits.0.inspection_number', 'COUNT-PENDING')
+            ->assertJsonCount(2, 'data.next_visit')
+            ->assertJsonPath('data.next_visit.0.inspection_number', 'COUNT-IN-PROGRESS')
+            ->assertJsonPath('data.next_visit.1.inspection_number', 'COUNT-PENDING')
+            ->assertJsonMissingPath('data.next_visits')
             ->assertJsonCount(2, 'data.recent_reports')
             ->assertJsonPath('data.recent_reports.0.inspection_number', 'COUNT-COMPLETE-1');
 

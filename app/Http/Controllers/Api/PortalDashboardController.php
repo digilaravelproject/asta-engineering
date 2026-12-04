@@ -34,12 +34,19 @@ class PortalDashboardController extends Controller
             ->where('inspector_id', $inspectorId);
         $activeInspections = (clone $inspections)->whereIn('status', ['pending', 'in_progress']);
         $assignedEquipmentIds = (clone $inspections)->whereNotNull('equipment_id')->select('equipment_id');
+        $pendingCount = (clone $inspections)->where('status', 'pending')->count();
+        $inProgressCount = (clone $inspections)->where('status', 'in_progress')->count();
+        $completedCount = (clone $inspections)->where('status', 'completed')->count();
         $counts = [
             'todays_visits' => (clone $activeInspections)->whereDate('scheduled_at', today())->count(),
-            'pending' => (clone $activeInspections)->count(),
+            'pending' => $pendingCount,
+            'in_progress' => $inProgressCount,
+            'completed' => $completedCount,
             'completed_this_month' => (clone $inspections)->where('status', 'completed')->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])->count(),
             'upcoming_next_7_days' => (clone $activeInspections)->whereBetween('scheduled_at', [now()->addDay()->startOfDay(), now()->addDays(7)->endOfDay()])->count(),
-            'pending_inspections' => (clone $activeInspections)->count(),
+            'pending_inspections' => $pendingCount,
+            'in_progress_inspections' => $inProgressCount,
+            'completed_inspections' => $completedCount,
             'assigned_sites' => (clone $inspections)->distinct()->count('site_id'),
             'completed_today' => (clone $inspections)->where('status', 'completed')->whereDate('completed_at', today())->count(),
             'upcoming_renewals' => EquipmentCertificate::whereIn('equipment_id', $assignedEquipmentIds)->whereBetween('expires_at', [today(), today()->addDays(15)])->count(),
@@ -49,8 +56,7 @@ class PortalDashboardController extends Controller
             ->with(['site.customer', 'equipment'])
             ->orderByRaw("CASE WHEN status = 'completed' THEN 1 ELSE 0 END")
             ->orderBy('scheduled_at')->limit(10)->get();
-        $nextVisits = (clone $activeInspections)
-            ->where('scheduled_at', '>=', now())
+        $nextVisit = (clone $activeInspections)
             ->with(['site.customer', 'equipment'])
             ->orderBy('scheduled_at')
             ->limit(10)
@@ -60,8 +66,7 @@ class PortalDashboardController extends Controller
         return response()->json(['success' => true, 'data' => [
             'role' => $request->attributes->get('account_type'),
             'counts' => $counts,
-            'next_visit' => $nextVisits->first(),
-            'next_visits' => $nextVisits,
+            'next_visit' => $nextVisit,
             'recent_assignments' => $recentAssignments,
             'recent_reports' => $recentReports,
         ]]);

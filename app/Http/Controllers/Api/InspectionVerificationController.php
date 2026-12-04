@@ -36,6 +36,10 @@ class InspectionVerificationController extends Controller
             return response()->json(['success' => true, 'data' => $data]);
         }
 
+        if ($inspection->report_url) {
+            return redirect()->to($inspection->report_url);
+        }
+
         $template = $inspection->audit_type ? $templates->find($inspection->audit_type) : null;
 
         return response()->view('inspection-verification', ['data' => $data, 'template' => $template]);

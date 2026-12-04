@@ -50,7 +50,11 @@ class PortalDashboardController extends Controller
             'assigned_sites' => (clone $inspections)->distinct()->count('site_id'),
             'completed_today' => (clone $inspections)->where('status', 'completed')->whereDate('completed_at', today())->count(),
             'upcoming_renewals' => EquipmentCertificate::whereIn('equipment_id', $assignedEquipmentIds)->whereBetween('expires_at', [today(), today()->addDays(15)])->count(),
-            'unread_notifications' => AdminNotification::where('staff_id', $inspectorId)->whereNull('read_at')->count(),
+            'unread_notifications' => AdminNotification::where('admin_id', $adminId)
+                ->where(function (Builder $query) use ($inspectorId): void {
+                    $query->where('staff_id', $inspectorId)
+                        ->orWhere(fn (Builder $query) => $query->whereNull('staff_id')->whereNull('customer_id'));
+                })->whereNull('read_at')->count(),
         ];
         $recentAssignments = (clone $inspections)
             ->with(['site.customer', 'equipment'])
@@ -81,7 +85,8 @@ class PortalDashboardController extends Controller
             ->where('admin_id', $request->attributes->get('admin_id'))
             ->whereHas('site', fn (Builder $site) => $site->where('customer_id', $customerId));
         $upcomingInspections = (clone $inspections)
-            ->whereIn('status', ['pending', 'in_progress'])->where('scheduled_at', '>=', now());
+            ->whereIn('status', ['pending', 'in_progress'])
+            ->where('scheduled_at', '>=', today()->startOfDay());
         $counts = [
             'active_sites' => Site::where('customer_id', $customerId)->where('is_active', true)->count(),
             'total_sites' => Site::where('customer_id', $customerId)->count(),
@@ -92,7 +97,11 @@ class PortalDashboardController extends Controller
             'upcoming_inspections' => (clone $upcomingInspections)->count(),
             'total_certificates' => EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)->count(),
             'upcoming_renewals' => EquipmentCertificate::whereIn('equipment_id', clone $equipmentIds)->whereBetween('expires_at', [today(), today()->addDays(15)])->count(),
-            'unread_notifications' => AdminNotification::where('customer_id', $customerId)->whereNull('read_at')->count(),
+            'unread_notifications' => AdminNotification::where('admin_id', $request->attributes->get('admin_id'))
+                ->where(function (Builder $query) use ($customerId): void {
+                    $query->where('customer_id', $customerId)
+                        ->orWhere(fn (Builder $query) => $query->whereNull('staff_id')->whereNull('customer_id'));
+                })->whereNull('read_at')->count(),
         ];
 
         $upcoming = (clone $upcomingInspections)->with(['site', 'equipment'])->orderBy('scheduled_at')->limit(10)->get();

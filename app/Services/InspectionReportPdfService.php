@@ -27,15 +27,13 @@ class InspectionReportPdfService
         Storage::disk('public')->put($checklistPath, $checklist);
         $documents[] = self::document('inspection_checklist', $checklistPath, $checklist);
 
-        if (($template['documentCode'] ?? null) === 'ASLE-CHK-MH-02') {
-            $certificate = self::formElevenPdf($inspection, $template, $submission, $reportNumber);
-            $certificatePath = $folder.'/'.$base.'_form-11-certificate.pdf';
-            Storage::disk('public')->put($certificatePath, $certificate);
-            $documents[] = self::document('form_11_certificate', $certificatePath, $certificate);
-        }
+        $certificate = self::formElevenPdf($inspection, $template, $submission, $reportNumber);
+        $certificatePath = $folder.'/'.$base.'_form-11-certificate.pdf';
+        Storage::disk('public')->put($certificatePath, $certificate);
+        $documents[] = self::document('form_11_certificate', $certificatePath, $certificate);
 
-        $primaryPath = $certificatePath ?? $checklistPath;
-        $primaryContents = $certificate ?? $checklist;
+        $primaryPath = $certificatePath;
+        $primaryContents = $certificate;
 
         return ['path' => $primaryPath, 'size' => strlen($primaryContents), 'documents' => $documents];
     }
@@ -105,24 +103,25 @@ class InspectionReportPdfService
         $repairText = $submission['additional_info']['3.37'] ?? $inspection->observations
             ?? ($notOk ? 'Repairs required: '.implode(', ', $notOk) : 'NIL. Equipment was inspected and found satisfactory at the time of inspection.');
 
-        $ops = "q 0.93 g BT /F2 96 Tf 0.72 0.70 -0.70 0.72 145 245 Tm (ASLE) Tj ET Q\n";
+        $ops = "q 0.88 g BT /F2 100 Tf 0.72 0.70 -0.70 0.72 145 245 Tm (ASLE) Tj ET Q\n";
         $ops .= self::text(297.5, 816, 'FORM 11 (See Rules 62 and 64)', 14, true, 'center');
-        $ops .= self::text(297.5, 798, '(Report of Examination of Hoist, Lift, Lifting Machine, Chains, Ropes, & Lifting Tackles)', 8.6, false, 'center');
+        $ops .= self::text(297.5, 798, '(Report of Examination of Hoist, Lift, Lifting Machine, Chains, Ropes, & Lifting Tackles )', 8.6, false, 'center');
         $ops .= self::line(36, 790, 559, 790);
         $y = 777.0;
-        $row = function (string $number, string $label, string|array $value, int $labelWidth = 48, int $valueWidth = 43) use (&$ops, &$y): void {
+        $row = function (string $number, string $label, string|array $value, int $labelWidth = 40, int $valueWidth = 40) use (&$ops, &$y): void {
             $labelLines = self::wrap($label, $labelWidth);
             $valueLines = is_array($value) ? $value : self::wrap($value, $valueWidth);
             $lines = max(count($labelLines), count($valueLines));
-            $ops .= self::text(34, $y, $number, 7.5);
+            $lineHeight = 10.5;
+            $ops .= self::text(34, $y, $number, 8.6);
             foreach ($labelLines as $index => $line) {
-                $ops .= self::text(66, $y - ($index * 8.5), $line, 7.5);
+                $ops .= self::text(66, $y - ($index * $lineHeight), $line, 8.6);
             }
-            $ops .= self::text(318, $y, ':', 7.5);
+            $ops .= self::text(318, $y, ':', 8.6);
             foreach ($valueLines as $index => $line) {
-                $ops .= self::text(329, $y - ($index * 8.5), $line, 7.5, $index === 0 && $number === '1.');
+                $ops .= self::text(329, $y - ($index * $lineHeight), $line, 8.6, $index === 0 && $number === '1.');
             }
-            $y -= ($lines * 8.5) + 4;
+            $y -= ($lines * $lineHeight) + 3;
         };
 
         $row('1.', 'Name of the Occupier', strtoupper($inspection->site->customer->company_name));
@@ -154,7 +153,7 @@ class InspectionReportPdfService
             ['k)', 'Other electrical equipment', $status('3.1', '3.12', '3.23', '3.24', '3.25', '3.34')],
             ['l)', 'Other parts', $status('3.13', '3.14', '3.15', '3.18', '3.19', '3.20', '3.21', '3.22')],
         ] as [$number, $label, $value]) {
-            $row('', $number.'    '.$label, $value, 46, 40);
+            $row('', $number.'    '.$label, $value, 38, 38);
         }
 
         $dropTest = self::value($checks['3.35'] ?? 'Not specified');
@@ -165,20 +164,27 @@ class InspectionReportPdfService
 
         $certY = max(118, $y - 2);
         $certification = 'On '.$completedAt->format('d.m.Y').', I/We thoroughly examined the Hoist, Lift, Lifting Machine, Chains, Ropes and Lifting Tackles and certify that the above is a correct report of the result.';
-        foreach (self::wrap($certification, 115) as $index => $line) {
-            $ops .= self::text(36, $certY - ($index * 8.5), $line, 7.5);
+        foreach (self::wrap($certification, 100) as $index => $line) {
+            $ops .= self::text(36, $certY - ($index * 10), $line, 8.4);
         }
-        $ops .= self::text(36, $certY - 27, 'Next Due Date: '.$completedAt->copy()->addMonthsNoOverflow(6)->format('d.m.Y').'.  Certificate No. '.$reportNumber, 7.8, true);
-        $ops .= self::line(36, 93, 559, 93);
-        $ops .= self::text(48, 78, 'Office address -', 8, true);
-        $ops .= self::text(48, 66, 'Aastha Safe Link Engineering', 8, true);
-        $ops .= self::text(48, 54, 'Inspection and safety engineering services', 7.5);
-        $ops .= self::text(48, 42, 'Contact: 9920904473', 7.5);
-        $ops .= self::text(390, 72, $inspectorName, 8, true);
-        $ops .= self::text(390, 59, $designation, 7.5);
-        $ops .= self::text(390, 46, 'Digitally signed inspection report', 7.2);
+        $ops .= self::text(36, $certY - 31, 'Next Due Date: '.$completedAt->copy()->addMonthsNoOverflow(6)->format('d.m.Y').'. Certificate No. '.$reportNumber, 8.6, true);
+        $ops .= self::image('Logo', 8, 5, 82, 67);
+        $ops .= self::image('Stamp', 315, 7, 68, 67);
+        $ops .= self::image('Signature', 401, 72, 88, 52);
+        $ops .= self::text(86, 68, 'Office address -', 8);
+        $ops .= self::text(86, 56, 'Aastha Safe Link Engineering', 8);
+        $ops .= self::text(86, 44, 'Shop -7, Umiya Kiran, Plot-71, Sector-21', 7.5);
+        $ops .= self::text(86, 32, 'Kamothe, Navi Mumbai', 7.5);
+        $ops .= self::text(86, 20, 'Contact N0 - 9920904473', 7.5);
+        $ops .= self::text(385, 55, 'Mr. A.K Sharma', 8);
+        $ops .= self::text(385, 43, 'Competent Person, B.Tech (ELE), ADIS', 7.5);
+        $ops .= self::text(385, 31, 'C.P.C. NO: MS/DISH/CPC/S-085/2025', 7.2);
 
-        return self::assemblePdf([$ops]);
+        return self::assemblePdf([$ops], [
+            'Logo' => resource_path('images/form11/aastha-logo.jpg'),
+            'Stamp' => resource_path('images/form11/company-stamp.jpg'),
+            'Signature' => resource_path('images/form11/authorized-signature.jpg'),
+        ]);
     }
 
     private static function renderPdf(string $heading, string $subtitle, array $meta, array $sections): string
@@ -248,11 +254,31 @@ class InspectionReportPdfService
         return self::assemblePdf($pages);
     }
 
-    private static function assemblePdf(array $streams): string
+    private static function assemblePdf(array $streams, array $images = []): string
     {
         $count = count($streams);
         $normalFont = 3 + ($count * 2);
         $boldFont = $normalFont + 1;
+        $nextObjectId = $boldFont + 1;
+        $imageObjects = [];
+        foreach ($images as $name => $path) {
+            $contents = file_get_contents($path);
+            $size = $contents === false ? false : getimagesizefromstring($contents);
+            if ($contents === false || $size === false || ($size['mime'] ?? null) !== 'image/jpeg') {
+                throw new \RuntimeException("Unable to load Form 11 image asset: {$name}");
+            }
+            $imageObjects[$name] = [
+                'id' => $nextObjectId++,
+                'contents' => $contents,
+                'width' => $size[0],
+                'height' => $size[1],
+            ];
+        }
+        $xObjects = $imageObjects === [] ? '' : ' /XObject << '.implode(' ', array_map(
+            fn (string $name, array $image): string => '/'.$name.' '.$image['id'].' 0 R',
+            array_keys($imageObjects),
+            $imageObjects,
+        )).' >>';
         $kids = [];
         $objects = [1 => '<< /Type /Catalog /Pages 2 0 R >>'];
         for ($i = 0; $i < $count; $i++) {
@@ -260,12 +286,16 @@ class InspectionReportPdfService
             $contentId = $pageId + 1;
             $kids[] = $pageId.' 0 R';
             $stream = $streams[$i];
-            $objects[$pageId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 {$normalFont} 0 R /F2 {$boldFont} 0 R >> >> /Contents {$contentId} 0 R >>";
+            $objects[$pageId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 {$normalFont} 0 R /F2 {$boldFont} 0 R >>{$xObjects} >> /Contents {$contentId} 0 R >>";
             $objects[$contentId] = '<< /Length '.strlen($stream).">>\nstream\n{$stream}\nendstream";
         }
         $objects[2] = '<< /Type /Pages /Kids ['.implode(' ', $kids).'] /Count '.$count.' >>';
-        $objects[$normalFont] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
-        $objects[$boldFont] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>';
+        $objects[$normalFont] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>';
+        $objects[$boldFont] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>';
+        foreach ($imageObjects as $image) {
+            $contents = $image['contents'];
+            $objects[$image['id']] = '<< /Type /XObject /Subtype /Image /Width '.$image['width'].' /Height '.$image['height'].' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '.strlen($contents).">>\nstream\n{$contents}\nendstream";
+        }
         ksort($objects);
 
         $pdf = "%PDF-1.4\n";
@@ -275,7 +305,7 @@ class InspectionReportPdfService
             $pdf .= "{$id} 0 obj\n{$object}\nendobj\n";
         }
         $xref = strlen($pdf);
-        $size = count($objects) + 1;
+        $size = max(array_keys($objects)) + 1;
         $pdf .= "xref\n0 {$size}\n0000000000 65535 f \n";
         for ($id = 1; $id < $size; $id++) {
             $pdf .= sprintf('%010d 00000 n ', $offsets[$id])."\n";
@@ -304,6 +334,11 @@ class InspectionReportPdfService
         return $filled
             ? "0.92 g {$x} {$y} {$width} {$height} re f 0 g {$x} {$y} {$width} {$height} re S\n"
             : "{$x} {$y} {$width} {$height} re S\n";
+    }
+
+    private static function image(string $name, float $x, float $y, float $width, float $height): string
+    {
+        return "q {$width} 0 0 {$height} {$x} {$y} cm /{$name} Do Q\n";
     }
 
     private static function wrap(string $value, int $length): array

@@ -870,7 +870,23 @@ curl --request PATCH 'http://localhost/asta-engineering/public/api/notifications
   --header 'Authorization: Bearer PASTE_BEARER_TOKEN_HERE'
 ```
 
-## 59. Shared logout
+## 59. Static pages
+
+These endpoints are public and do not require an access token. The default
+records are `privacy_policy` and `contact_us`.
+
+```bash
+curl --request GET 'http://localhost/asta-engineering/public/api/static-pages' \
+  --header 'Accept: application/json'
+
+curl --request GET 'http://localhost/asta-engineering/public/api/static-pages/privacy_policy' \
+  --header 'Accept: application/json'
+
+curl --request GET 'http://localhost/asta-engineering/public/api/static-pages/contact_us' \
+  --header 'Accept: application/json'
+```
+
+## 60. Shared logout
 
 ```bash
 curl --request POST 'http://localhost/asta-engineering/public/api/auth/logout' \

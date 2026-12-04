@@ -17,11 +17,14 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StateController;
+use App\Http\Controllers\Api\StaticPageController;
 use App\Http\Controllers\Api\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [PortalAuthController::class, 'login']);
 Route::get('states', [StateController::class, 'index']);
+Route::get('static-pages', [StaticPageController::class, 'index']);
+Route::get('static-pages/{slug}', [StaticPageController::class, 'show']);
 Route::get('inspection-verification/{token}', InspectionVerificationController::class);
 
 Route::middleware('api.token')->group(function (): void {

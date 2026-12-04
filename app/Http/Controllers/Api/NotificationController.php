@@ -44,15 +44,26 @@ class NotificationController extends Controller
     private function baseQuery(Request $request): Builder
     {
         $token = $request->attributes->get('api_token');
+        $adminId = $request->attributes->get('admin_id');
         if ($token?->staff_id) {
-            return AdminNotification::query()->where('staff_id', $token->staff_id);
+            return AdminNotification::query()
+                ->where('admin_id', $adminId)
+                ->where(function (Builder $query) use ($token): void {
+                    $query->where('staff_id', $token->staff_id)
+                        ->orWhere(fn (Builder $query) => $query->whereNull('staff_id')->whereNull('customer_id'));
+                });
         }
         if ($token?->customer_id) {
-            return AdminNotification::query()->where('customer_id', $token->customer_id);
+            return AdminNotification::query()
+                ->where('admin_id', $adminId)
+                ->where(function (Builder $query) use ($token): void {
+                    $query->where('customer_id', $token->customer_id)
+                        ->orWhere(fn (Builder $query) => $query->whereNull('staff_id')->whereNull('customer_id'));
+                });
         }
 
         return AdminNotification::query()
-            ->where('admin_id', $request->attributes->get('admin_id', $request->user()->id))
+            ->where('admin_id', $adminId ?: $request->user()->id)
             ->whereNull('staff_id')->whereNull('customer_id');
     }
 }

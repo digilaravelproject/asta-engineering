@@ -46,6 +46,9 @@ class AdminEquipmentInspectionApiTest extends TestCase
         $formEleven = Storage::disk('public')->get($report['path']);
         $this->assertStringContainsString('FORM 11', $formEleven);
         $this->assertStringContainsString('AE-RPT-2026-0099', $formEleven);
+        $this->assertStringContainsString('/Logo', $formEleven);
+        $this->assertStringContainsString('/Stamp', $formEleven);
+        $this->assertStringContainsString('/Signature', $formEleven);
         Storage::disk('public')->assertExists($report['documents'][0]['path']);
         Storage::disk('public')->assertExists($report['documents'][1]['path']);
     }

@@ -167,7 +167,7 @@ class PortalApiTest extends TestCase
                 'additional_info' => [], 'signatures' => [], 'result' => 'FIT_FOR_USE',
             ],
         ])->assertOk()->assertJsonPath('data.status', 'completed')
-            ->assertJsonCount(1, 'data.document_files')
+            ->assertJsonCount(2, 'data.document_files')
             ->assertJsonPath('data.inspection_data.result', 'FIT_FOR_USE')
             ->assertJsonPath('data.qr_code_link', fn (string $url) => str_ends_with($url, '.png'));
         $qrToken = Inspection::findOrFail($assignment->json('data.id'))->qr_token;
@@ -175,9 +175,14 @@ class PortalApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.verified', true)
             ->assertJsonPath('data.current_inspection.id', $assignment->json('data.id'))
             ->assertJsonPath('data.history_count', 1);
+        $completedInspection = Inspection::findOrFail($assignment->json('data.id'));
         $this->get('/api/inspection-verification/'.$qrToken)
-            ->assertOk()->assertSee('VERIFIED INSPECTION RECORD')
-            ->assertSee('Past and current inspections');
+            ->assertRedirect($completedInspection->report_url);
+        $todayInspection = Inspection::create([
+            'admin_id' => $admin->id, 'inspection_number' => 'AE-INSP-TODAY-CUSTOMER',
+            'inspector_id' => $inspector->id, 'site_id' => $site->id, 'equipment_id' => $equipment->id,
+            'audit_type' => '1', 'scheduled_at' => today()->startOfDay()->addHour(), 'status' => 'pending',
+        ]);
         $this->withToken($inspectorToken)->getJson('/api/history')->assertOk()
             ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.status', 'completed');
@@ -230,6 +235,7 @@ class PortalApiTest extends TestCase
         $this->withToken($userToken)->getJson('/api/admin/dashboard/counts')->assertOk()
             ->assertJsonPath('data.counts.total_sites', 1)
             ->assertJsonPath('data.counts.total_equipment', 1)
+            ->assertJsonPath('data.upcoming_inspections.0.id', $todayInspection->id)
             ->assertJsonPath('data.recent_reports.0.id', $assignment->json('data.id'))
             ->assertJsonPath('data.recent_reports.0.inspection_number', $assignment->json('data.inspection_number'))
             ->assertJsonPath('data.recent_reports.0.status', 'completed');

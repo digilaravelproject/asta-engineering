@@ -180,19 +180,25 @@ class PortalApiTest extends TestCase
         $this->withToken($userToken)->getJson('/api/customer/equipment')
             ->assertOk()->assertJsonPath('data.total', 1)
             ->assertJsonPath('data.data.0.site.id', $site->id)
-            ->assertJsonPath('data.data.0.audit_reports_count', 2);
+            ->assertJsonPath('data.data.0.audit_reports_count', 1);
         $this->withToken($userToken)->getJson('/api/customer/equipment/'.$equipment->id)
             ->assertOk()->assertJsonPath('data.equipment_code', 'CPB-001');
         $this->withToken($userToken)->getJson('/api/customer/equipment/'.$equipment->id.'/reports')
-            ->assertOk()->assertJsonCount(2, 'data.data')
-            ->assertJsonPath('data.data.0.report_id', 'inspection-'.$assignment->json('data.id'))
-            ->assertJsonPath('data.data.1.report_type', 'equipment_certificate');
+            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $assignment->json('data.id'))
+            ->assertJsonPath('data.data.0.inspection_number', $assignment->json('data.inspection_number'))
+            ->assertJsonPath('data.data.0.equipment.id', $equipment->id)
+            ->assertJsonMissingPath('data.data.0.report_id');
         $this->withToken($userToken)->getJson('/api/customer/reports/inspection-'.$assignment->json('data.id'))
             ->assertOk()->assertJsonPath('data.inspection.equipment.id', $equipment->id)
             ->assertJsonPath('data.qr_code_link', fn (string $url) => str_ends_with($url, '.png'))
             ->assertJsonPath('data.qr_verification_link', fn (string $url) => str_contains($url, '/api/inspection-verification/'));
         $this->withToken($userToken)->getJson('/api/customer/reports/certificate-'.EquipmentCertificate::first()->id)
             ->assertOk()->assertJsonPath('data.certificate.equipment.id', $equipment->id);
+        $this->withToken($userToken)->getJson('/api/support')
+            ->assertOk()->assertJsonPath('data.title', 'Aastha Safe Link Engineering Support')
+            ->assertJsonPath('data.phone_number', '9920904473')
+            ->assertJsonPath('data.is_active', true);
         $this->withToken($inspectorToken)->getJson('/api/customer/equipment')->assertForbidden();
         $this->withToken($userToken)->getJson('/api/admin/profile')->assertOk()
             ->assertJsonPath('data.role', 'customer')->assertJsonPath('data.email', 'rahul@example.com');

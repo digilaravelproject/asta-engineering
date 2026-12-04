@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StateController;
+use App\Http\Controllers\Api\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [PortalAuthController::class, 'login']);
@@ -27,6 +28,7 @@ Route::middleware('api.token')->group(function (): void {
     Route::post('auth/logout', [PortalAuthController::class, 'logout']);
     Route::get('me', [PortalAuthController::class, 'me']);
     Route::get('dashboard', PortalDashboardController::class);
+    Route::get('support', SupportController::class);
     Route::get('equipment-audit-types', AuditTemplateController::class);
     Route::get('inspections/today-count', [MobileInspectionController::class, 'todayCount']);
     Route::get('inspections/assigned', [MobileInspectionController::class, 'index']);

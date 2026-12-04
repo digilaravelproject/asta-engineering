@@ -9,7 +9,6 @@ use App\Models\Inspection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 
 class CustomerEquipmentController extends Controller
@@ -39,10 +38,6 @@ class CustomerEquipmentController extends Controller
             ])
             ->latest()
             ->paginate($request->integer('per_page', 15));
-        $equipment->getCollection()->each(fn (Equipment $item) => $item->setAttribute(
-            'audit_reports_count',
-            $item->audit_reports_count + $item->certificates_count,
-        ));
 
         return response()->json(['success' => true, 'data' => $equipment]);
     }
@@ -56,7 +51,6 @@ class CustomerEquipmentController extends Controller
                 'inspections as audit_reports_count' => fn (Builder $query) => $query->where('status', 'completed')->whereNotNull('report_path'),
             ])
             ->findOrFail($equipment);
-        $record->setAttribute('audit_reports_count', $record->audit_reports_count + $record->certificates_count);
 
         return response()->json(['success' => true, 'data' => $record]);
     }
@@ -65,27 +59,12 @@ class CustomerEquipmentController extends Controller
     {
         $request->validate(['per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
         $record = $this->equipmentQuery($request)->findOrFail($equipment);
-        $inspectionReports = $record->inspections()
+        $reports = $record->inspections()
             ->where('status', 'completed')
             ->whereNotNull('report_path')
-            ->with(['equipment', 'inspector', 'site'])
-            ->get()
-            ->map(fn (Inspection $inspection) => $this->inspectionSummary($inspection));
-        $certificates = $record->certificates()
-            ->get()
-            ->map(fn (EquipmentCertificate $certificate) => $this->certificateSummary($certificate));
-        $allReports = $inspectionReports->concat($certificates)
-            ->sortByDesc('issued_at')
-            ->values();
-        $perPage = $request->integer('per_page', 15);
-        $page = max(1, $request->integer('page', 1));
-        $reports = new LengthAwarePaginator(
-            $allReports->forPage($page, $perPage)->values(),
-            $allReports->count(),
-            $perPage,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()],
-        );
+            ->with(['site.customer', 'equipment.certificates'])
+            ->latest('completed_at')
+            ->paginate($request->integer('per_page', 15));
 
         return response()->json(['success' => true, 'data' => $reports]);
     }

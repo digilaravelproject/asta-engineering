@@ -116,9 +116,10 @@ curl --location '{{base_url_live}}/api/customer/equipment/{{equipment_id}}' \
 
 ## 7. Customer: audit reports for specific equipment
 
-The list includes completed inspection reports and equipment certificates.
-Use the returned `report_id` (for example, `inspection-12` or
-`certificate-8`) as `{{report_id}}`.
+The list contains completed inspection records for the selected equipment. Its
+pagination wrapper and each item use the same response structure as
+`GET /api/history`. Use an item's numeric `id` or `report_number` with the
+report-details endpoint.
 
 ```bash
 curl --location '{{base_url_live}}/api/customer/equipment/{{equipment_id}}/reports?per_page=15&page=1' \
@@ -138,10 +139,18 @@ curl --location '{{base_url_live}}/api/customer/reports/{{report_id}}' \
   --header 'Authorization: Bearer {{customer_token}}'
 ```
 
+## 9. Support details
+
+```bash
+curl --location '{{base_url_live}}/api/support' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer {{customer_token}}'
+```
+
 A customer receives HTTP 404 when requesting equipment or a report belonging to
 another customer.
 
-## 9. Public QR scan / inspection verification
+## 10. Public QR scan / inspection verification
 
 This endpoint requires no bearer token because the UUID in the QR is the
 unguessable verification key. It returns `current_inspection`,
